@@ -1,429 +1,177 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <style>
-    :root {
-      --bg: #090d16;
-      --card-bg: #0f172a;
-      --border: rgba(148, 163, 184, 0.15);
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #090d16;
-      color: var(--text);
-      user-select: none;
-      margin: 0;
-      padding: 12px;
-    }
-    .grid-line {
-      stroke: rgba(148, 163, 184, 0.12);
-      stroke-width: 1;
-      stroke-dasharray: 2, 2;
-    }
-    .bar {
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      cursor: pointer;
-    }
-    .bar:hover {
-      filter: brightness(1.25);
-      transform: translateY(-1px);
-    }
-    .tab-btn {
-      transition: all 0.15s ease;
-    }
-    .tab-btn.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #3b82f6;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-    }
-    .tab-btn:not(.active) {
-      background: rgba(30, 41, 59, 0.6);
-      color: #94a3b8;
-      border-color: rgba(148, 163, 184, 0.15);
-    }
-    .tab-btn:not(.active):hover {
-      background: rgba(51, 65, 85, 0.8);
-      color: #f1f5f9;
-    }
-    .tooltip {
-      position: absolute;
-      pointer-events: none;
-      background: #1e293b;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 12px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7);
-      z-index: 100;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      white-space: nowrap;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Program Timeline</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{--bg:#090d16;--card:#0f172a;--bd:rgba(148,163,184,.18);--tx:#f8fafc;--mu:#94a3b8;--grid:rgba(148,163,184,.14);--row:rgba(30,41,59,.45);--tab:rgba(30,41,59,.65)}
+  html.light{--bg:#f1f5f9;--card:#ffffff;--bd:#e2e8f0;--tx:#0f172a;--mu:#64748b;--grid:#e2e8f0;--row:#f1f5f9;--tab:#e2e8f0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);margin:0;transition:background .2s,color .2s}
+  .card{background:var(--card);border:1px solid var(--bd)}
+  .sub{background:var(--row);border:1px solid var(--bd)}
+  .muted{color:var(--mu)}
+  .grid-line{stroke:var(--grid);stroke-width:1;stroke-dasharray:2 2}
+  .bar{cursor:pointer;transition:filter .15s}
+  .bar:hover{filter:brightness(1.25)}
+  .tab-btn{background:var(--tab);color:var(--mu);border:1px solid var(--bd);transition:all .15s}
+  .tab-btn.active{background:#2563eb;color:#fff;border-color:#3b82f6}
+  .ctl{background:var(--tab);color:var(--tx);border:1px solid var(--bd)}
+  #tip{position:fixed;pointer-events:none;opacity:0;z-index:50;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font-size:12px;box-shadow:0 10px 25px rgba(0,0,0,.4);transition:opacity .12s;white-space:nowrap}
+  a.lk{color:#3b82f6;text-decoration:underline}
+</style>
 </head>
-<body class="antialiased">
-  <div class="w-full bg-[#0d1322] border border-slate-800 rounded-2xl p-5 shadow-2xl relative">
-    
-    <!-- Top Bar & Tabs -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <h1 class="text-lg font-bold text-slate-100 tracking-tight m-0">Consolidated Program Timeline</h1>
-        </div>
-        <p class="text-xs text-slate-400 mt-1 m-0">Єдиний консолідований графік з урахуванням вихідних, зимових канікул (25.12–03.01) та буферів</p>
-      </div>
+<body class="p-3 sm:p-5 antialiased">
+<div class="max-w-7xl mx-auto card rounded-2xl p-5 shadow-2xl">
 
-      <!-- Navigation Tabs -->
-      <div class="flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 overflow-x-auto">
-        <button onclick="switchTab('consolidated')" id="btn-consolidated" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap">
-          <span>📊</span> Консолідований Гант
-        </button>
-        <button onclick="switchTab('coreapp')" id="btn-coreapp" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap">
-          <span>🛠️</span> Core App (M5/M6)
-        </button>
-        <button onclick="switchTab('storefront')" id="btn-storefront" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap">
-          <span>🛒</span> Storefront (Ecom)
-        </button>
-        <button onclick="switchTab('marketing')" id="btn-marketing" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap">
-          <span>📈</span> Marketing Phase 2
-        </button>
-      </div>
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4" style="border-bottom:1px solid var(--bd)">
+    <div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span><h1 class="text-xl font-bold m-0" data-i18n="title"></h1></div>
+      <p class="text-xs muted mt-1 m-0" data-i18n="subtitle"></p>
     </div>
-
-    <!-- TAB 1: CONSOLIDATED TIMELINE -->
-    <div id="tab-consolidated" class="tab-content mt-5">
-      <!-- Legend -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
-        <div class="flex items-center gap-4">
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span> Здано клієнту</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> В роботі / Здача</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-500"></span> Заплановано</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500/80"></span> Буфер (+1 тижд. + 3д)</div>
-          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-cyan-950/80 border border-cyan-500/40"></span> Зимові канікули (25.12–03.01)</div>
-        </div>
-        <div class="text-rose-400 font-semibold flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span> Сьогодні: 27 листопада 2026
-        </div>
-      </div>
-
-      <!-- Full-Width Responsive SVG Gantt -->
-      <div class="w-full overflow-hidden bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 relative" id="chart-wrapper">
-        <svg id="gantt-svg" viewBox="0 0 1150 290" class="w-full h-auto block" preserveAspectRatio="none"></svg>
-        <div id="tooltip" class="tooltip"></div>
-      </div>
-
-      <!-- Quick Status Badges -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
-        <div class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3.5 hover:border-slate-700 transition">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
-            <span>Core App (M5/M6)</span>
-            <span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/10 text-amber-400 border border-amber-500/20">R2 фінал</span>
-          </div>
-          <div class="text-xs text-slate-400 mt-2">Виконавець: <b class="text-slate-200">Дінь (1 FTE, 35h net)</b></div>
-          <div class="text-xs text-amber-300 font-medium mt-1">Здача R2: середа, 2 грудня 2026</div>
-        </div>
-
-        <div class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3.5 hover:border-slate-700 transition">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
-            <span>Storefront (Ecom)</span>
-            <span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/10 text-amber-400 border border-amber-500/20">R2 в роботі</span>
-          </div>
-          <div class="text-xs text-slate-400 mt-2">Виконавці: <b class="text-slate-200">Мирослав + Ту (2 FTE, 70h net)</b></div>
-          <div class="text-xs text-emerald-400 font-medium mt-1">Здача R2: 24 грудня (до початку канікул!)</div>
-        </div>
-
-        <div class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3.5 hover:border-slate-700 transition">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
-            <span>Marketing Phase 2</span>
-            <span class="px-2 py-0.5 rounded text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">R1 здано сьогодні</span>
-          </div>
-          <div class="text-xs text-slate-400 mt-2">Виконавець: <b class="text-slate-200">Ендрю (1 FTE, 35h net)</b></div>
-          <div class="text-xs text-slate-300 font-medium mt-1">R2 старт: 30 листопада ➔ Здача: 11 січня 2027</div>
-        </div>
-      </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="toggleLang()" class="ctl px-3 py-1.5 rounded-lg text-xs font-semibold">🌐 <span id="langLbl">EN</span></button>
+      <button onclick="toggleTheme()" class="ctl px-3 py-1.5 rounded-lg text-xs font-semibold"><span id="thIcon">☀️</span> <span id="thLbl">Light</span></button>
+      <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700">📥 <span data-i18n="export"></span></button>
     </div>
-
-    <!-- TAB 2: Core App (M5/M6) -->
-    <div id="tab-coreapp" class="tab-content hidden mt-5 space-y-4">
-      <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-bold text-slate-100 m-0">Core App (M5/M6) — Статус та Аналітика Воркстріму</h3>
-          <span class="text-xs text-slate-400">1 FTE (Дінь) • Резерв: Руслан • 35h net dev</span>
-        </div>
-        <p class="text-xs text-slate-300 m-0">Скоуп релізів M5/M6 налічує 158 dev-days по 6 послідовних релізах.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-slate-900/40 border border-rose-900/30 rounded-xl p-4">
-          <h4 class="text-xs font-bold text-rose-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>🚨</span> Критичні Ризики та Дедлайни
-          </h4>
-          <ul class="text-xs text-slate-300 space-y-2 m-0 p-0 list-none">
-            <li class="bg-slate-950/60 p-2.5 rounded-lg border border-rose-950/50">
-              <b class="text-rose-300">Дедлайн R2 — середа, 2 грудня:</b>
-              <div class="text-slate-400 mt-0.5"><code class="text-slate-200">NOM-550</code> (Diagnostics Mode) все ще в <i>In Progress</i>. Необхідно зафіксувати білд до понеділка, 30.11.</div>
-            </li>
-            <li class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-              <b class="text-amber-300">Вплив зимових канікул:</b> R3 розробка призупиняється з 25.12 по 03.01. Здача R3 переноситься на 10 лютого 2027.
-            </li>
-          </ul>
-        </div>
-
-        <div class="bg-slate-900/40 border border-amber-900/30 rounded-xl p-4">
-          <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>⏳</span> Довго висять / Заблоковано
-          </h4>
-          <ul class="text-xs text-slate-300 space-y-2 m-0 p-0 list-none">
-            <li class="bg-slate-950/60 p-2.5 rounded-lg border border-amber-950/40">
-              <b class="text-amber-300"><a href="https://linear.app/nomicore/issue/NOM-513" target="_blank" class="text-blue-400 underline">NOM-513</a> (M5 Daily Question Cap 300/24h):</b>
-              <div class="text-slate-400 mt-0.5">Висить у <i>Blocked / On hold</i> з 9 жовтня. Перевести в скоуп R3 після свят.</div>
-            </li>
-            <li class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-              <b class="text-slate-200"><a href="https://linear.app/nomicore/issue/NOM-277" target="_blank" class="text-blue-400 underline">NOM-277</a> (Print/Export PDF bug):</b>
-              <div class="text-slate-400 mt-0.5">В <i>In Progress</i> у Руслана. Закрити до здачі R2 2 грудня.</div>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 3: Storefront (Ecom) -->
-    <div id="tab-storefront" class="tab-content hidden mt-5 space-y-4">
-      <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-bold text-slate-100 m-0">Storefront (Ecom) — Статус та Аналітика Воркстріму</h3>
-          <span class="text-xs text-slate-400">2 FTE (Мирослав, Ту) • 70h net dev • Руслан</span>
-        </div>
-        <p class="text-xs text-slate-300 m-0">R1 здано 20 листопада. Активна розробка R2 (26 dev-days).</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-slate-900/40 border border-emerald-900/30 rounded-xl p-4">
-          <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>🎯</span> Перевага графіку R2
-          </h4>
-          <p class="text-xs text-slate-300 m-0">
-            Завдяки 2 FTE команда Storefront встигає повністю закінчити розробку до <b>14 грудня</b>, пройти буфер релізу і здати R2 клієнту <b>24 грудня</b> — точно до початку зимових канікул!
-          </p>
-        </div>
-
-        <div class="bg-slate-900/40 border border-amber-900/30 rounded-xl p-4">
-          <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>⏳</span> На що звернути увагу
-          </h4>
-          <ul class="text-xs text-slate-300 space-y-2 m-0 p-0 list-none">
-            <li class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-              <b class="text-amber-300"><a href="https://linear.app/nomicore/issue/MSE-252" target="_blank" class="text-blue-400 underline">MSE-252</a> (Sitemap 6MB freeze):</b> розбиття на sitemap index. Закрити до релізу R2.
-            </li>
-            <li class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-              <b class="text-amber-300">Vehicle Finder (<code class="text-slate-200">MSE-175, 170</code>):</b> закріпити задачі за Ту, щоб не тримати залежність від Руслана.
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 4: Marketing Phase 2 -->
-    <div id="tab-marketing" class="tab-content hidden mt-5 space-y-4">
-      <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-bold text-slate-100 m-0">Marketing Phase 2 — Статус та Аналітика Воркстріму</h3>
-          <span class="text-xs text-slate-400">1 FTE (Ендрю) • 35h net dev • R1 здано 27.11</span>
-        </div>
-        <p class="text-xs text-slate-300 m-0">R1 здано сьогодні. Старт R2 (14 dev-days) — 30 листопада.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-slate-900/40 border border-blue-900/30 rounded-xl p-4">
-          <h4 class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>📅</span> Календарний розклад R2
-          </h4>
-          <p class="text-xs text-slate-300 m-0">
-            Чиста розробка R2 (14 dev-days = 16 робочих днів) завершується <b>22 грудня</b>. Оскільки з 25 грудня починаються канікули, буфер багфіксів та реліз припадає на перший робочий тиждень січня. Фінальна здача клієнту: <b>11 січня 2027 року</b>.
-          </p>
-        </div>
-
-        <div class="bg-slate-900/40 border border-emerald-900/30 rounded-xl p-4">
-          <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>⚡</span> Де оптимізувати
-          </h4>
-          <p class="text-xs text-slate-300 m-0">
-            Для <code class="text-slate-200">WEB-10</code> (Researcher Agent) перевикористати RAG-пайплайн і напрацювання Core App, щоб Ендрю не писав кастомні інтеграції з нуля.
-          </p>
-        </div>
-      </div>
-    </div>
-
   </div>
 
-  <script>
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  <div class="flex gap-2 mt-4 p-1.5 rounded-xl overflow-x-auto" style="background:var(--tab);border:1px solid var(--bd)">
+    <button id="b-all" onclick="tab('all')" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">📊 <span data-i18n="tabAll"></span></button>
+    <button id="b-core" onclick="tab('core')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">🛠️ Core App (M5/M6)</button>
+    <button id="b-store" onclick="tab('store')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">🛒 Storefront (Ecom)</button>
+    <button id="b-mktg" onclick="tab('mktg')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">📈 Marketing Phase 2</button>
+  </div>
 
-      const activeContent = document.getElementById('tab-' + tabId);
-      const activeBtn = document.getElementById('btn-' + tabId);
+  <div class="flex flex-wrap items-center justify-between gap-2 mt-4 text-xs muted">
+    <div class="flex flex-wrap items-center gap-4">
+      <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-emerald-500 inline-block"></i><span data-i18n="lDone"></span></span>
+      <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-amber-500 inline-block"></i><span data-i18n="lAct"></span></span>
+      <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-indigo-500 inline-block"></i><span data-i18n="lPlan"></span></span>
+      <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-rose-500 inline-block"></i><span data-i18n="lBuf"></span></span>
+      <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded inline-block" style="background:rgba(6,182,212,.25);border:1px solid #06b6d4"></i><span data-i18n="lHol"></span></span>
+    </div>
+    <span class="text-rose-500 font-semibold" data-i18n="today"></span>
+  </div>
 
-      if (activeContent) activeContent.classList.remove('hidden');
-      if (activeBtn) activeBtn.classList.add('active');
-    }
+  <div id="panel" class="mt-3"></div>
+</div>
+<div id="tip"></div>
 
-    const startDate = new Date('2026-10-01');
-    const endDate = new Date('2027-07-15');
-    const totalDays = (endDate - startDate) / (1000 * 60 * 60 * 24);
+<script>
+let lang='uk', theme='dark', cur='all';
 
-    const svg = document.getElementById('gantt-svg');
-    const tooltip = document.getElementById('tooltip');
-    const chartWrapper = document.getElementById('chart-wrapper');
+const T={
+ uk:{title:'Program Timeline',subtitle:'Консолідований графік з урахуванням вихідних, зимових канікул (25.12–03.01) та буферів',export:'Експорт CSV',tabAll:'Консолідований Гант',
+  lDone:'Здано',lAct:'В роботі / здача',lPlan:'Заплановано',lBuf:'Буфер (+1 тиждень +3 дні)',lHol:'Канікули 25.12–03.01',today:'Сьогодні: 27.11.2026',
+  hol:'Канікули',est:'Оцінка',dev:'Розробка',hand:'Здача клієнту',buf:'Буфер: +1 тиждень фіксів + 3 дні релізу',
+  status:'Статус',risks:'Ризики',todo:'Що робити',hang:'Довго висить',scope:'Що додалось у скоуп',
+  mo:['Жов','Лис','Гру','Січ','Лют','Бер','Кві','Тра','Чер','Лип'],team:'Команда'},
+ en:{title:'Program Timeline',subtitle:'Consolidated timeline accounting for weekends, winter break (25 Dec–3 Jan) and buffers',export:'Export CSV',tabAll:'Consolidated Gantt',
+  lDone:'Delivered',lAct:'In progress / handoff',lPlan:'Planned',lBuf:'Buffer (+1 week +3 days)',lHol:'Holiday break 25 Dec–3 Jan',today:'Today: 27 Nov 2026',
+  hol:'Holidays',est:'Estimate',dev:'Development',hand:'Client handoff',buf:'Buffer: +1 week of fixes + 3 days release',
+  status:'Status',risks:'Risks',todo:'Actions',hang:'Long-standing',scope:'Added to scope',
+  mo:['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul'],team:'Team'}
+};
 
-    const totalSvgWidth = 1150;
-    const labelWidth = 180;
-    const timelineWidth = totalSvgWidth - labelWidth - 30;
+const S={
+ core:{name:'Core App (M5/M6)',team:{uk:'Дінь, 1 FTE (35 год net/тиждень) · Руслан — допомога',en:'Dinh, 1 FTE (35h net/week) · Ruslan — support'},
+  ms:[['R1','2026-10-16','2026-11-06','2026-11-18','done',29],['R2','2026-10-19','2026-11-20','2026-12-02','active',30],['R3','2026-12-03','2027-01-29','2027-02-10','plan',30],['R4','2027-02-11','2027-03-19','2027-03-31','plan',22],['R5','2027-04-01','2027-05-05','2027-05-17','plan',21],['R6','2027-05-18','2027-06-29','2027-07-09','plan',26]],
+  weekly:['Release 1 – Saved answers','Release 2 – Answers beyond the manuals and diagnostics','Release 3 – Production readiness','Release 4 – Vehicle memory and voice input','Release 5 – Garages and mechanics','Release 6 – Diagrams, quality and feedback'],
+  p:{status:{uk:['R1 здано 18.11.','R2 здача у середу 02.12 (30 dev-days).','R3 стартує 03.12, пауза 25.12–03.01, здача 10.02.2027.','Повний M5/M6 — 09.07.2027.'],en:['R1 delivered 18 Nov.','R2 handoff Wed 2 Dec (30 dev-days).','R3 starts 3 Dec, pause 25 Dec–3 Jan, handoff 10 Feb 2027.','Full M5/M6 — 9 Jul 2027.']},
+   risks:{uk:['Один розробник (1 FTE): будь-який прод-баг зсуває R3.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-550">NOM-550</a> Diagnostics Mode ще In Progress, дедлайн R2 — 02.12.','Оцінки R4–R6 орієнтовні, перегляд після R3.'],en:['Single developer (1 FTE): any prod bug shifts R3.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-550">NOM-550</a> Diagnostics Mode still In Progress, R2 deadline 2 Dec.','R4–R6 estimates are rough; review after R3.']},
+   todo:{uk:['Зафіксувати білд R2 до пн 30.11.','Руслан бере перевірку релізу R2, щоб Дінь стартував R3 03.12 без простою.','Зняти Ту із задач Core App.'],en:['Freeze R2 build by Mon 30 Nov.','Ruslan takes R2 release verification so Dinh starts R3 on 3 Dec.','Take Tu off Core App tasks.']},
+   hang:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-513">NOM-513</a> Daily question cap — Blocked/On hold з 09.10. Перенести в R3.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-277">NOM-277</a> PDF export title — In Progress, закрити до R2.'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-513">NOM-513</a> Daily question cap — Blocked/On hold since 9 Oct. Move to R3.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-277">NOM-277</a> PDF export title — In Progress, close before R2.']},
+   scope:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-578">NOM-578</a> щоденна чистка списків авто.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-537">NOM-537</a> staging review queue (80 мануалів).'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-578">NOM-578</a> daily vehicle-list cleanup.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-537">NOM-537</a> staging review queue (80 manuals).']}}},
+ store:{name:'Storefront (Ecom)',team:{uk:'Мирослав + Ту, 2 FTE (70 год net/тиждень) · Руслан — допомога',en:'Myroslav + Tu, 2 FTE (70h net/week) · Ruslan — support'},
+  ms:[['R1','2026-10-01','2026-11-09','2026-11-20','done',35],['R2','2026-11-23','2026-12-14','2026-12-24','active',26],['R3','2027-01-04','2027-01-22','2027-02-03','plan',23],['R4','2027-02-04','2027-02-22','2027-03-04','plan',20]],
+  weekly:['Release 1 – First go-live','Release 2 – Find and buy','Release 3 – New page types and SEO','Release 4 – AI content and editing'],
+  p:{status:{uk:['R1 здано 20.11.','R2 в роботі: розробка до 14.12, здача 24.12 — до канікул.','R3 стартує 04.01, здача 03.02.','Повний скоуп — 04.03.2027.'],en:['R1 delivered 20 Nov.','R2 in progress: dev until 14 Dec, handoff 24 Dec — before break.','R3 starts 4 Jan, handoff 3 Feb.','Full scope — 4 Mar 2027.']},
+   risks:{uk:['Здача 24.12 без запасу: будь-який зсув переносить R2 на січень.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-155">MSE-155</a> ціна з ChargeBee залежить від конфігурації підписок.'],en:['24 Dec handoff has no slack: any slip pushes R2 to January.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-155">MSE-155</a> ChargeBee price depends on subscription config.']},
+   todo:{uk:['Перевірити ChargeBee на stage до 10.12.','Передати VIN-задачі з Руслана на Ту.','Закрити sitemap до 05.12.'],en:['Verify ChargeBee on stage by 10 Dec.','Move VIN tasks from Ruslan to Tu.','Close sitemap by 5 Dec.']},
+   hang:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-252">MSE-252</a> sitemap 6MB / 41k URL — блокує SEO-індексацію.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-175">MSE-175</a> / <a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-170">MSE-170</a> VIN decoding — висять на Руслані.'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-252">MSE-252</a> sitemap 6MB / 41k URLs — blocks SEO indexing.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-175">MSE-175</a> / <a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-170">MSE-170</a> VIN decoding — stuck with Ruslan.']},
+   scope:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-250">MSE-250</a> CTA «Get Started Free» — Ready for Release.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-251">MSE-251</a> мобільні фікси під Meta-кампанію.'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-250">MSE-250</a> CTA "Get Started Free" — Ready for Release.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-251">MSE-251</a> mobile fixes for the Meta campaign.']}}},
+ mktg:{name:'Marketing Phase 2',team:{uk:'Ендрю, 1 FTE (35 год net/тиждень)',en:'Andrew, 1 FTE (35h net/week)'},
+  ms:[['R1','2026-11-16','2026-11-25','2026-11-27','done',18],['R2','2026-11-30','2026-12-22','2027-01-11','plan',14],['R3','2027-01-12','2027-02-02','2027-02-12','plan',13],['R4','2027-02-15','2027-03-16','2027-03-26','plan',18]],
+  weekly:['Release 1 – Topic signals','Release 2 – AI-written drafts','Release 3 – Review and publishing','Release 4 – Performance and attribution'],
+  p:{status:{uk:['R1 здано 27.11.','R2 стартує 30.11: розробка до 22.12, буфер і реліз після свят, здача 11.01.','R3 — 12.02, R4 — 26.03.2027.'],en:['R1 delivered 27 Nov.','R2 starts 30 Nov: dev until 22 Dec, buffer and release after break, handoff 11 Jan.','R3 — 12 Feb, R4 — 26 Mar 2027.']},
+   risks:{uk:['Ланцюжок 4 агентів (WEB-10..13): ризик надскладної оркестрації.','Google Trends без офіційного API — можливі блокування.','1 FTE: нема заміни на час відпусток.'],en:['Chain of 4 agents (WEB-10..13): risk of over-engineered orchestration.','Google Trends has no official API — throttling possible.','1 FTE: no backup during time off.']},
+   todo:{uk:['Reuse RAG-пайплайну Core App для WEB-10 — економія ~3 днів.','Обмежити R2 простими промптами + structured JSON.','Моніторити витрати DataForSEO.'],en:['Reuse Core App RAG pipeline for WEB-10 — saves ~3 days.','Keep R2 to simple prompts + structured JSON.','Monitor DataForSEO spend.']},
+   hang:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-245">MSE-245</a> / <a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-225">MSE-225</a> баги Topic queue — перевірити перед стартом R2.'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-245">MSE-245</a> / <a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-225">MSE-225</a> Topic queue bugs — verify before R2 starts.']},
+   scope:{uk:['WEB-18 Brand Voice Guide винесено першим кроком R2 (2 dev-days).'],en:['WEB-18 Brand Voice Guide moved to the first step of R2 (2 dev-days).']}}}
+};
 
-    function getX(dateStr) {
-      const d = new Date(dateStr);
-      const diff = (d - startDate) / (1000 * 60 * 60 * 24);
-      return labelWidth + (diff / totalDays) * timelineWidth;
-    }
+const START=new Date('2026-10-01'), END=new Date('2027-07-15'), TOTAL=(END-START)/864e5, W=1150, LW=190, TW=W-LW-30;
+const X=d=>LW+((new Date(d)-START)/864e5/TOTAL)*TW;
+const MONTHS=['2026-10-01','2026-11-01','2026-12-01','2027-01-01','2027-02-01','2027-03-01','2027-04-01','2027-05-01','2027-06-01','2027-07-01'];
+const COL={done:'#10b981',active:'#f59e0b',plan:'#6366f1'};
 
-    const months = [
-      { name: "Жовт '26", date: '2026-10-01' },
-      { name: "Лист '26", date: '2026-11-01' },
-      { name: "Груд '26", date: '2026-12-01' },
-      { name: "Січ '27", date: '2027-01-01' },
-      { name: "Лют '27", date: '2027-02-01' },
-      { name: "Бер '27", date: '2027-03-01' },
-      { name: "Кві '27", date: '2027-04-01' },
-      { name: "Тра '27", date: '2027-05-01' },
-      { name: "Чер '27", date: '2027-06-01' },
-      { name: "Лип '27", date: '2027-07-01' }
-    ];
-
-    const streams = [
-      {
-        name: "Core App (M5/M6)",
-        owner: "Дінь (1 FTE, 35h net)",
-        y: 50,
-        milestones: [
-          { name: "R1", start: "2026-10-16", devEnd: "2026-11-06", end: "2026-11-18", status: "done", est: "29d" },
-          { name: "R2", start: "2026-10-19", devEnd: "2026-11-20", end: "2026-12-02", status: "active", est: "30d" },
-          { name: "R3", start: "2026-12-03", devEnd: "2027-01-29", end: "2027-02-10", status: "planned", est: "30d" },
-          { name: "R4", start: "2027-02-11", devEnd: "2027-03-19", end: "2027-03-31", status: "planned", est: "22d" },
-          { name: "R5", start: "2027-04-01", devEnd: "2027-05-05", end: "2027-05-17", status: "planned", est: "21d" },
-          { name: "R6", start: "2027-05-18", devEnd: "2027-06-29", end: "2027-07-09", status: "planned", est: "26d" }
-        ]
-      },
-      {
-        name: "Storefront (Ecom)",
-        owner: "Мирослав, Ту (2 FTE, 70h net)",
-        y: 125,
-        milestones: [
-          { name: "Ecom R1", start: "2026-10-01", devEnd: "2026-11-09", end: "2026-11-20", status: "done", est: "35d" },
-          { name: "Ecom R2", start: "2026-11-23", devEnd: "2026-12-14", end: "2026-12-24", status: "active", est: "26d" },
-          { name: "Ecom R3", start: "2027-01-04", devEnd: "2027-01-22", end: "2027-02-03", status: "planned", est: "23d" },
-          { name: "Ecom R4", start: "2027-02-04", devEnd: "2027-02-22", end: "2027-03-04", status: "planned", est: "20d" }
-        ]
-      },
-      {
-        name: "Marketing Phase 2",
-        owner: "Ендрю (1 FTE, 35h net)",
-        y: 200,
-        milestones: [
-          { name: "Marketing R1", start: "2026-11-16", devEnd: "2026-11-25", end: "2026-11-27", status: "done", est: "18d" },
-          { name: "Marketing R2", start: "2026-11-30", devEnd: "2026-12-22", end: "2027-01-11", status: "planned", est: "14d" },
-          { name: "Marketing R3", start: "2027-01-12", devEnd: "2027-02-02", end: "2027-02-12", status: "planned", est: "13d" },
-          { name: "Marketing R4", start: "2027-02-15", devEnd: "2027-03-16", end: "2027-03-26", status: "planned", est: "18d" }
-        ]
-      }
-    ];
-
-    let html = '';
-
-    // Month Grid Lines
-    months.forEach((m) => {
-      const x = getX(m.date);
-      html += `<line x1="${x}" y1="15" x2="${x}" y2="275" class="grid-line" />`;
-      html += `<text x="${x + 4}" y="25" fill="#64748b" font-size="10" font-weight="600">${m.name}</text>`;
+function gantt(keys){
+  const H=70+keys.length*72; let h='';
+  MONTHS.forEach((m,i)=>{const x=X(m);h+=`<line x1="${x}" y1="28" x2="${x}" y2="${H-18}" class="grid-line"/><text x="${x+4}" y="24" fill="#64748b" font-size="10" font-weight="600">${T[lang].mo[i]}</text>`});
+  const a=X('2026-12-25'),b=X('2027-01-04');
+  h+=`<rect x="${a}" y="28" width="${b-a}" height="${H-46}" fill="rgba(6,182,212,.1)" stroke="rgba(6,182,212,.5)" stroke-dasharray="3 3"/><text x="${(a+b)/2}" y="${H-5}" fill="#06b6d4" font-size="9" font-weight="700" text-anchor="middle">${T[lang].hol}</text>`;
+  const tx=X('2026-11-27');
+  h+=`<line x1="${tx}" y1="28" x2="${tx}" y2="${H-18}" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 2"/>`;
+  keys.forEach((k,i)=>{
+    const y=40+i*72, s=S[k];
+    h+=`<rect x="0" y="${y}" width="${W}" height="62" rx="8" fill="var(--row)"/><text x="12" y="${y+26}" fill="var(--tx)" font-size="12" font-weight="700">${s.name}</text><text x="12" y="${y+44}" fill="var(--mu)" font-size="9">${s.team[lang].split(' · ')[0]}</text>`;
+    s.ms.forEach(m=>{
+      const x1=X(m[1]),x2=X(m[2]),x3=X(m[3]);
+      h+=`<g class="bar" data-k="${k}" data-n="${m[0]}" data-a="${m[1]}" data-b="${m[2]}" data-c="${m[3]}" data-e="${m[5]}"><rect x="${x1}" y="${y+16}" width="${Math.max(x2-x1,18)}" height="28" rx="4" fill="${COL[m[4]]}"/><rect x="${x2}" y="${y+16}" width="${Math.max(x3-x2,8)}" height="28" rx="4" fill="#f43f5e" opacity=".85"/><text x="${x1+6}" y="${y+34}" fill="#fff" font-size="10" font-weight="700">${m[0]}</text></g>`;
     });
+  });
+  h+=`<rect x="${tx-30}" y="6" width="60" height="16" rx="4" fill="#f43f5e"/><text x="${tx}" y="17" fill="#fff" font-size="9" font-weight="800" text-anchor="middle">27.11</text>`;
+  return `<div class="sub rounded-xl p-3"><svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">${h}</svg></div>`;
+}
 
-    // Holiday Break Zone: 2026-12-25 to 2027-01-03
-    const holX1 = getX('2026-12-25');
-    const holX2 = getX('2027-01-04');
-    const holW = holX2 - holX1;
-    html += `
-      <rect x="${holX1}" y="15" width="${holW}" height="260" fill="rgba(6, 182, 212, 0.08)" stroke="rgba(6, 182, 212, 0.3)" stroke-width="1" stroke-dasharray="3,3" />
-      <text x="${holX1 + holW / 2}" y="280" fill="#22d3ee" font-size="9" font-weight="700" text-anchor="middle">Зимові канікули (OFF)</text>
-    `;
+function blocks(k){
+  const P=S[k].p, t=T[lang];
+  const card=(ico,title,items,col)=>`<div class="sub rounded-xl p-4" style="border-color:${col}55"><h4 class="text-xs font-bold uppercase tracking-wider m-0 mb-2" style="color:${col}">${ico} ${title}</h4><ul class="text-xs muted m-0 pl-4 space-y-1.5 list-disc">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  return `<div class="muted text-xs mt-3 mb-2">👥 ${S[k].team[lang]}</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+   ${card('🎯',t.status,P.status[lang],'#10b981')}${card('🚨',t.risks,P.risks[lang],'#f43f5e')}
+   ${card('⚡',t.todo,P.todo[lang],'#3b82f6')}${card('⏳',t.hang,P.hang[lang],'#f59e0b')}
+   ${P.scope?card('➕',t.scope,P.scope[lang],'#8b5cf6'):''}</div>`;
+}
 
-    // Today Line (2026-11-27)
-    const todayX = getX('2026-11-27');
-    html += `
-      <line x1="${todayX}" y1="15" x2="${todayX}" y2="275" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4,2" />
-      <rect x="${todayX - 30}" y="8" width="60" height="18" rx="4" fill="#f43f5e" />
-      <text x="${todayX}" y="20" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">27 ЛИСТ</text>
-    `;
+function render(){
+  const keys=cur==='all'?['core','store','mktg']:[cur];
+  document.getElementById('panel').innerHTML=gantt(keys)+(cur==='all'?'':blocks(cur));
+  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T[lang][e.dataset.i18n]);
+  const tip=document.getElementById('tip');
+  document.querySelectorAll('.bar').forEach(b=>{
+    b.onmouseenter=()=>{const d=b.dataset,t=T[lang];tip.innerHTML=`<b>${S[d.k].name} ${d.n}</b><br>${t.est}: ${d.e} dev-days<br>${t.dev}: ${d.a} → ${d.b}<br>${t.hand}: <b style="color:#10b981">${d.c}</b><br><span style="color:#f43f5e">${t.buf}</span>`;tip.style.opacity=1};
+    b.onmousemove=e=>{tip.style.left=Math.min(e.clientX+14,innerWidth-260)+'px';tip.style.top=(e.clientY+14)+'px'};
+    b.onmouseleave=()=>tip.style.opacity=0;
+  });
+}
+function tab(k){cur=k;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('b-'+k).classList.add('active');render()}
+function toggleLang(){lang=lang==='uk'?'en':'uk';document.documentElement.lang=lang;document.getElementById('langLbl').textContent=lang==='uk'?'EN':'UK';render()}
+function toggleTheme(){theme=theme==='dark'?'light':'dark';document.documentElement.className=theme;document.getElementById('thIcon').textContent=theme==='dark'?'☀️':'🌙';document.getElementById('thLbl').textContent=theme==='dark'?'Light':'Dark';render()}
 
-    // Render Streams & Bars
-    streams.forEach(st => {
-      html += `
-        <rect x="0" y="${st.y - 12}" width="${totalSvgWidth}" height="58" fill="rgba(30, 41, 59, 0.3)" rx="8" />
-        <text x="12" y="${st.y + 14}" fill="#f8fafc" font-size="12" font-weight="700">${st.name}</text>
-        <text x="12" y="${st.y + 30}" fill="#94a3b8" font-size="10">${st.owner}</text>
-      `;
-
-      st.milestones.forEach(m => {
-        const x1 = getX(m.start);
-        const xDev = getX(m.devEnd);
-        const x2 = getX(m.end);
-        const devW = Math.max(xDev - x1, 16);
-        const bufW = Math.max(x2 - xDev, 8);
-
-        let devColor = '#6366f1';
-        if (m.status === 'done') devColor = '#10b981';
-        else if (m.status === 'active') devColor = '#f59e0b';
-
-        html += `
-          <g class="bar" data-name="${m.name}" data-stream="${st.name}" data-start="${m.start}" data-devend="${m.devEnd}" data-end="${m.end}" data-est="${m.est}">
-            <rect x="${x1}" y="${st.y + 6}" width="${devW}" height="24" rx="4" fill="${devColor}" opacity="0.95" />
-            <rect x="${xDev}" y="${st.y + 6}" width="${bufW}" height="24" rx="4" fill="#f43f5e" opacity="0.8" />
-            <text x="${x1 + 6}" y="${st.y + 22}" fill="#ffffff" font-size="10" font-weight="700">${m.name}</text>
-          </g>
-        `;
-      });
+// CSV in the "Timeline Consolidated 2.0" weekly-grid format
+function exportCSV(){
+  const mondays=[];for(let d=new Date('2026-10-05');d<=new Date('2027-07-19');d=new Date(d.getTime()+7*864e5))mondays.push(new Date(d));
+  const f=d=>String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');
+  const idx=d=>{const t=new Date(d);let r=0;mondays.forEach((m,i)=>{if(m<=t)r=i});return r};
+  const hol=new Date('2026-12-28').getTime();
+  const rows=[['Program Timeline – Version 20261127']],n=mondays.length+1;
+  [['mktg','Marketing Site Phase 2 – Timeline'],['store','Commerce Site – Timeline'],['core','eManuals AI M5-M6 – Timeline']].forEach(([k,title])=>{
+    rows.push([]);
+    rows.push([title,...mondays.map(f)]);
+    rows.push(['',...mondays.map((_,i)=>'w'+(i+1))]);
+    S[k].ms.forEach((m,i)=>{
+      const r=new Array(n).fill('');r[0]=S[k].weekly[i];
+      const a=idx(m[1]),c=idx(m[3]);
+      for(let w=a;w<=c;w++){r[w+1]=mondays[w].getTime()===hol?'hol.':(w===c?'Release '+f(new Date(m[3])):'██')}
+      rows.push(r);
     });
-
-    svg.innerHTML = html;
-
-    // Tooltip handling
-    document.querySelectorAll('.bar').forEach(bar => {
-      bar.addEventListener('mouseenter', (e) => {
-        const d = bar.dataset;
-        tooltip.innerHTML = `
-          <div class="font-bold text-slate-100 text-sm mb-1">${d.name} <span class="text-xs font-normal text-slate-400">(${d.stream})</span></div>
-          <div class="text-slate-300">Оцінка: <b class="text-indigo-300">${d.est} dev-days</b></div>
-          <div class="text-slate-300">Чиста розробка: <b>${d.start}</b> ➔ <b>${d.devend}</b></div>
-          <div class="text-slate-300">Здача клієнту: <b class="text-emerald-400">${d.end}</b></div>
-          <div class="text-xs text-rose-300 mt-1 font-medium">Буфер: +1 тиждень фіксів + 3 дні релізу</div>
-        `;
-        tooltip.style.opacity = '1';
-      });
-
-      bar.addEventListener('mousemove', (e) => {
-        const rect = chartWrapper.getBoundingClientRect();
-        tooltip.style.left = Math.min(e.clientX - rect.left + 15, rect.width - 240) + 'px';
-        tooltip.style.top = (e.clientY - rect.top - 10) + 'px';
-      });
-
-      bar.addEventListener('mouseleave', () => {
-        tooltip.style.opacity = '0';
-      });
-    });
-  </script>
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Timeline_Consolidated_2.0.csv';document.body.appendChild(a);a.click();a.remove();
+}
+render();
+</script>
 </body>
 </html>
