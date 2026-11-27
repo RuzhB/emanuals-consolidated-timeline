@@ -80,7 +80,7 @@ const T={
 const S={
  core:{name:'Core App (M5/M6)',team:{uk:'Дінь, 1 FTE (35 год net/тиждень) · Руслан — допомога',en:'Dinh, 1 FTE (35h net/week) · Ruslan — support'},
   ms:[['R1','2026-10-16','2026-11-06','2026-11-18','done',29],['R2','2026-10-19','2026-11-20','2026-12-02','active',30],['R3','2026-12-03','2027-01-29','2027-02-10','plan',30],['R4','2027-02-11','2027-03-19','2027-03-31','plan',22],['R5','2027-04-01','2027-05-05','2027-05-17','plan',21],['R6','2027-05-18','2027-06-29','2027-07-09','plan',26]],
-  weekly:[['Release 1 – Saved answers','Delivered (18.11)'],['Release 2 – Answers beyond manuals','(6w) 02.12'],['Release 3 – Production readiness','(8w) 10.02'],['Release 4 – Vehicle memory','(7w) 31.03'],['Release 5 – Garages and mechanics','(6.5w) 17.05'],['Release 6 – Diagnostic tree & eval','Full (09.07)']],
+  weekly:[['Release 1 – Saved answers','Delivered (18.11)'],['Release 2 – Answers beyond manuals','(6w) 02.12'],['Release 3 – Production readiness','(8w) 10.02'],['Release 4 – Vehicle memory','(7w) 31.03'],['Release 5 – Garages and mechanics','(6.5w) 17.05'],['Release 6 – Diagnostic tree & eval','Full M5-M6 delivered (09.07)']],
   p:{status:{uk:['R1 здано 18.11.','R2 здача у середу 02.12 (30 dev-days).','R3 стартує 03.12, пауза 25.12–03.01, здача 10.02.2027.','Повний M5/M6 — 09.07.2027.'],en:['R1 delivered 18 Nov.','R2 handoff Wed 2 Dec (30 dev-days).','R3 starts 3 Dec, pause 25 Dec–3 Jan, handoff 10 Feb 2027.','Full M5/M6 — 9 Jul 2027.']},
    risks:{uk:['Один розробник (1 FTE): будь-який прод-баг зсуває R3.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-550">NOM-550</a> Diagnostics Mode ще In Progress, дедлайн R2 — 02.12.','Оцінки R4–R6 орієнтовні, перегляд після R3.'],en:['Single developer (1 FTE): any prod bug shifts R3.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-550">NOM-550</a> Diagnostics Mode still In Progress, R2 deadline 2 Dec.','R4–R6 estimates are rough; review after R3.']},
    todo:{uk:['Зафіксувати білд R2 до пн 30.11.','Руслан бере перевірку релізу R2, щоб Дінь стартував R3 03.12 без простою.','Зняти Ту із задач Core App.'],en:['Freeze R2 build by Mon 30 Nov.','Ruslan takes R2 release verification so Dinh starts R3 on 3 Dec.','Take Tu off Core App tasks.']},
@@ -88,7 +88,7 @@ const S={
    scope:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-578">NOM-578</a> щоденна чистка списків авто.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-537">NOM-537</a> staging review queue (80 мануалів).'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-578">NOM-578</a> daily vehicle-list cleanup.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/NOM-537">NOM-537</a> staging review queue (80 manuals).']}}},
  store:{name:'Storefront (Ecom)',team:{uk:'Мирослав + Ту, 2 FTE (70 год net/тиждень) · Руслан — допомога',en:'Myroslav + Tu, 2 FTE (70h net/week) · Ruslan — support'},
   ms:[['R1','2026-10-01','2026-11-09','2026-11-20','done',35],['R2','2026-11-23','2026-12-14','2026-12-24','active',26],['R3','2027-01-04','2027-01-22','2027-02-03','plan',23],['R4','2027-02-04','2027-02-22','2027-03-04','plan',20]],
-  weekly:[['Release 1 – First go-live','Delivered (20.11)'],['Release 2 – Find and buy','(4.5w) 24.12'],['Release 3 – New page types and SEO','(4.5w) 03.02'],['Release 4 – Multi-currency & audit','Full (04.03)']],
+  weekly:[['Release 1 – First go-live','Delivered (20.11)'],['Release 2 – Find and buy','(4.5w) 24.12'],['Release 3 – New page types and SEO','(4.5w) 03.02'],['Release 4 – Multi-currency & audit','Full scope delivered (04.03)']],
   p:{status:{uk:['R1 здано 20.11.','R2 в роботі: розробка до 14.12, здача 24.12 — до канікул.','R3 стартує 04.01, здача 03.02.','Повний скоуп — 04.03.2027.'],en:['R1 delivered 20 Nov.','R2 in progress: dev until 14 Dec, handoff 24 Dec — before break.','R3 starts 4 Jan, handoff 3 Feb.','Full scope — 4 Mar 2027.']},
    risks:{uk:['Здача 24.12 без запасу: будь-який зсув переносить R2 на січень.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-155">MSE-155</a> ціна з ChargeBee залежить від конфігурації підписок.'],en:['24 Dec handoff has no slack: any slip pushes R2 to January.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-155">MSE-155</a> ChargeBee price depends on subscription config.']},
    todo:{uk:['Перевірити ChargeBee на stage до 10.12.','Передати VIN-задачі з Руслана на Ту.','Закрити sitemap до 05.12.'],en:['Verify ChargeBee on stage by 10 Dec.','Move VIN tasks from Ruslan to Tu.','Close sitemap by 5 Dec.']},
@@ -96,7 +96,7 @@ const S={
    scope:{uk:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-250">MSE-250</a> CTA «Get Started Free» — Ready for Release.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-251">MSE-251</a> мобільні фікси під Meta-кампанію.'],en:['<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-250">MSE-250</a> CTA "Get Started Free" — Ready for Release.','<a class="lk" target="_blank" href="https://linear.app/nomicore/issue/MSE-251">MSE-251</a> mobile fixes for the Meta campaign.']}}},
  mktg:{name:'Marketing Phase 2',team:{uk:'Ендрю, 1 FTE (35 год net/тиждень)',en:'Andrew, 1 FTE (35h net/week)'},
   ms:[['R1','2026-11-16','2026-11-25','2026-11-27','done',18],['R2','2026-11-30','2026-12-22','2027-01-11','plan',14],['R3','2027-01-12','2027-02-02','2027-02-12','plan',13],['R4','2027-02-15','2027-03-16','2027-03-26','plan',18]],
-  weekly:[['Release 1 – Topic signals','Release (27.11)'],['Release 2 – AI-written drafts','Release (11.01)'],['Release 3 – Review and publishing','Release (12.02)'],['Release 4 – Performance and attribution','Full M2 (26.03)']],
+  weekly:[['Release 1 – Topic signals','Release (27.11)'],['Release 2 – AI-written drafts','Release (11.01)'],['Release 3 – Review and publishing','Release (12.02)'],['Release 4 – Performance and attribution','Full M2 delivered (26.03)']],
   p:{status:{uk:['R1 здано 27.11.','R2 стартує 30.11: розробка до 22.12, буфер і реліз після свят, здача 11.01.','R3 — 12.02, R4 — 26.03.2027.'],en:['R1 delivered 27 Nov.','R2 starts 30 Nov: dev until 22 Dec, buffer and release after break, handoff 11 Jan.','R3 — 12 Feb, R4 — 26 Mar 2027.']},
    risks:{uk:['Ланцюжок 4 агентів (WEB-10..13): ризик надскладної оркестрації.','Google Trends без офіційного API — можливі блокування.','1 FTE: нема заміни на час відпусток.'],en:['Chain of 4 agents (WEB-10..13): risk of over-engineered orchestration.','Google Trends has no official API — throttling possible.','1 FTE: no backup during time off.']},
    todo:{uk:['Reuse RAG-пайплайну Core App для WEB-10 — економія ~3 днів.','Обмежити R2 простими промптами + structured JSON.','Моніторити витрати DataForSEO.'],en:['Reuse Core App RAG pipeline for WEB-10 — saves ~3 days.','Keep R2 to simple prompts + structured JSON.','Monitor DataForSEO spend.']},
@@ -152,53 +152,79 @@ function tab(k){cur=k;document.querySelectorAll('.tab-btn').forEach(b=>b.classLi
 function toggleLang(){lang=lang==='uk'?'en':'uk';document.documentElement.lang=lang;document.getElementById('langLbl').textContent=lang==='uk'?'EN':'UK';render()}
 function toggleTheme(){theme=theme==='dark'?'light':'dark';document.documentElement.className=theme;document.getElementById('thIcon').textContent=theme==='dark'?'☀️':'🌙';document.getElementById('thLbl').textContent=theme==='dark'?'Light':'Dark';render()}
 
-// Build exact Timeline Consolidated 2.0 Excel (.xlsx) or fallback CSV
+// 1:1 Timeline Consolidated 2.0 styled Excel (.xlsx) export
 function exportXLSX(){
   const mondays=[];for(let d=new Date('2026-09-28');d<=new Date('2027-07-19');d=new Date(d.getTime()+7*864e5))mondays.push(new Date(d));
   const f=d=>String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');
   const idx=d=>{const t=new Date(d);let r=0;mondays.forEach((m,i)=>{if(m<=t)r=i});return r};
-  const holIdx=idx('2026-12-28'), nowIdx=idx('2026-11-27'), nCols=mondays.length+1;
+  const nowW=idx('2026-11-27'), holW=idx('2026-12-28'), nowCol=nowW+2, nCols=mondays.length+3;
+  const wToCol=w=>w<=nowW?w+1:w+2, holCol=wToCol(holW);
   const rows=[], styles=[];
   const pushRow=r=>{rows.push(r.concat(new Array(Math.max(0,nCols-r.length)).fill('')))};
+  const redFill={fgColor:{rgb:'FF0000'}}, thinBlk={style:'thin',color:{rgb:'000000'}}, thickRed={style:'thick',color:{rgb:'FF0000'}};
+
   pushRow([]);
-  pushRow(['Consolidated Program Timeline – Version 20261127']);
-  styles.push([1,0,{font:{bold:true,sz:13}}]);
+  pushRow(['Consolidated Program Timeline']); styles.push([1,0,{font:{bold:true,sz:15}}]);
+  pushRow(['Version 20261127']); styles.push([2,0,{font:{bold:true,sz:10}}]);
   pushRow([]);
-  [['mktg','Marketing Site Phase 2 – Timeline','B4A7D6','D9D2E9'],['store','Storefront (Commerce) – Timeline','F8CDA0','F9E2CC'],['core','Core App M5-M6 – Timeline','8ECCC6','CCE8E4']].forEach(([k,title,c1,c2])=>{
-    const rNow=new Array(nCols).fill(''); rNow[nowIdx+1]='now'; pushRow(rNow);
-    styles.push([rows.length-1,nowIdx+1,{fill:{fgColor:{rgb:'FEE2E2'}},font:{bold:true}}]);
-    const rYr=new Array(nCols).fill(''); rYr[holIdx]='← 2026'; rYr[holIdx+1]='2027 →'; pushRow(rYr);
-    const rDt=[title,...mondays.map(f)]; pushRow(rDt);
-    styles.push([rows.length-1,0,{font:{bold:true}}]);
-    for(let c=1;c<nCols;c++) styles.push([rows.length-1,c,{fill:{fgColor:{rgb:'F8FAFC'}},font:{bold:true}}]);
-    pushRow(['',...mondays.map((_,i)=>'w'+(i+1))]);
+
+  [['mktg','Marketing Site Phase 2 – Timeline','B4A7D6','D9D2E9'],['store','Commerce Site – Timeline','F8CDA0','F9E2CC'],['core','Core App M5-M6 – Timeline','8ECCC6','CCE8E4']].forEach(([k,title,c1,c2])=>{
+    const rNow=new Array(nCols).fill(''); rNow[nowCol-1]='now'; pushRow(rNow);
+    styles.push([rows.length-1,nowCol-1,{font:{sz:8},alignment:{horizontal:'right'}}]);
+    styles.push([rows.length-1,nowCol,{fill:redFill}]);
+
+    const rYr=new Array(nCols).fill(''); rYr[holCol-1]='← 2026'; rYr[holCol]='2027 →'; pushRow(rYr);
+    styles.push([rows.length-1,nowCol,{fill:redFill}]);
+    styles.push([rows.length-1,holCol-1,{font:{sz:9},alignment:{horizontal:'right'},border:{right:thinBlk}}]);
+    styles.push([rows.length-1,holCol,{font:{sz:9},alignment:{horizontal:'left'}}]);
+
+    const rDt=new Array(nCols).fill(''); rDt[0]=title;
+    mondays.forEach((m,w)=>{rDt[wToCol(w)]=f(m);});
+    pushRow(rDt);
+    styles.push([rows.length-1,0,{font:{bold:true,sz:12},border:{bottom:thinBlk}}]);
+    for(let c=1;c<nCols-1;c++){
+      styles.push([rows.length-1,c,c===nowCol?{fill:redFill,border:{bottom:thinBlk}}:{font:{sz:7},alignment:{horizontal:'center'},border:{bottom:thinBlk}}]);
+    }
+
+    const rWk=new Array(nCols).fill('');
+    mondays.forEach((_,w)=>{rWk[wToCol(w)]='w'+(w+1);});
+    pushRow(rWk);
+    styles.push([rows.length-1,nowCol,{fill:redFill}]);
+    for(let c=1;c<nCols-1;c++){if(c!==nowCol)styles.push([rows.length-1,c,{font:{sz:9},alignment:{horizontal:'center'}}]);}
+
     S[k].ms.forEach((m,i)=>{
       const r=new Array(nCols).fill(''), rIdx=rows.length;
       r[0]=S[k].weekly[i][0];
       const a=idx(m[1]), b=idx(m[3]), bg=i%2===0?c1:c2;
       for(let w=a;w<=b;w++){
-        if(w===holIdx){r[w+1]='hol.';styles.push([rIdx,w+1,{fill:{fgColor:{rgb:'EFEFEF'}}}]);}
-        else if(w===b){r[w+1]=S[k].weekly[i][1];styles.push([rIdx,w+1,{fill:{fgColor:{rgb:bg}},font:{bold:true}}]);}
-        else{styles.push([rIdx,w+1,{fill:{fgColor:{rgb:bg}}}]);}
+        const colI=wToCol(w);
+        if(w===holW){r[colI]='hol.';styles.push([rIdx,colI,{fill:{fgColor:{rgb:'EFEFEF'}},font:{sz:8},alignment:{horizontal:'center'}}]);}
+        else{styles.push([rIdx,colI,{fill:{fgColor:{rgb:bg}}}]);}
       }
+      let lblCol=wToCol(b)+1; if(lblCol===nowCol)lblCol++;
+      r[lblCol]=S[k].weekly[i][1];
+      styles.push([rIdx,lblCol,{font:{sz:10},border:{left:thickRed}}]);
+      styles.push([rIdx,nowCol,{fill:redFill}]);
       pushRow(r);
     });
     pushRow([]); pushRow([]);
   });
-  if(typeof XLSX!=='undefined'){
-    const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols']=[{wch:44},...mondays.map(()=>({wch:8}))];
-    styles.forEach(([r,c,s])=>{
-      const addr=XLSX.utils.encode_cell({r,c});
-      if(!ws[addr]) ws[addr]={t:'s',v:''};
-      ws[addr].s=s;
-    });
-    XLSX.utils.book_append_sheet(wb,ws,'Timeline Consolidated 2.0');
-    XLSX.writeFile(wb,'Timeline_Consolidated_2.0.xlsx');
-  } else {
-    const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Timeline_Consolidated_2.0.csv';document.body.appendChild(a);a.click();a.remove();
+
+  const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[];
+  for(let c=0;c<nCols;c++){
+    if(c===0) ws['!cols'].push({wch:38});
+    else if(c===nowCol) ws['!cols'].push({wch:0.8});
+    else if(c===nCols-1) ws['!cols'].push({wch:24});
+    else ws['!cols'].push({wch:5.5});
   }
+  styles.forEach(([r,c,s])=>{
+    const addr=XLSX.utils.encode_cell({r,c});
+    if(!ws[addr]) ws[addr]={t:'s',v:''};
+    ws[addr].s=s;
+  });
+  XLSX.utils.book_append_sheet(wb,ws,'Timeline Consolidated 2.0');
+  XLSX.writeFile(wb,'Timeline_Consolidated_2.0.xlsx');
 }
 render();
 </script>
