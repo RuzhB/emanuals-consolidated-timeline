@@ -1,1 +1,1168 @@
-scratch/index.html
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consolidated Program Timeline & PM Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+  :root {
+    --bg: #090d16;
+    --card: #0f172a;
+    --bd: rgba(148,163,184,.18);
+    --tx: #f8fafc;
+    --mu: #94a3b8;
+    --grid: rgba(148,163,184,.14);
+    --row: rgba(30,41,59,.45);
+    --tab: rgba(30,41,59,.65);
+    --hover: rgba(51,65,85,.5);
+  }
+  html.light {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --bd: #e2e8f0;
+    --tx: #0f172a;
+    --mu: #64748b;
+    --grid: #e2e8f0;
+    --row: #f1f5f9;
+    --tab: #e2e8f0;
+    --hover: #f1f5f9;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--tx);
+    margin: 0;
+    transition: background .2s, color .2s;
+  }
+  .card { background: var(--card); border: 1px solid var(--bd); }
+  .sub { background: var(--row); border: 1px solid var(--bd); }
+  .muted { color: var(--mu); }
+  .grid-line { stroke: var(--grid); stroke-width: 1; stroke-dasharray: 2 2; }
+  .bar { cursor: pointer; transition: filter .15s; }
+  .bar:hover { filter: brightness(1.25); }
+  .tab-btn { background: var(--tab); color: var(--mu); border: 1px solid var(--bd); transition: all .15s; }
+  .tab-btn.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+  .ctl { background: var(--tab); color: var(--tx); border: 1px solid var(--bd); }
+  .ctl:hover { background: var(--hover); }
+  #tip {
+    position: fixed; pointer-events: none; opacity: 0; z-index: 60;
+    background: var(--card); color: var(--tx); border: 1px solid var(--bd);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.4); transition: opacity .12s; white-space: nowrap;
+  }
+  a.lk { color: #3b82f6; text-decoration: underline; }
+  .drag-handle { cursor: grab; user-select: none; }
+  .drag-handle:active { cursor: grabbing; }
+  .dragging { opacity: 0.35; background: #1e3a8a !important; }
+  .drag-over { border-top: 2px solid #3b82f6 !important; }
+  .animate-shake {
+    animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+</style>
+</head>
+<body class="p-3 sm:p-5 antialiased min-h-screen flex flex-col justify-between">
+
+<!-- PASSWORD GATE OVERLAY -->
+<div id="authGate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+  <div class="card max-w-md w-full p-6 sm:p-8 rounded-2xl shadow-2xl relative text-center">
+    <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-2xl">
+      🔒
+    </div>
+    <h2 class="text-xl font-bold mb-1" id="gateTitle">Program Dashboard</h2>
+    <p class="text-xs muted mb-6" id="gateSubtitle">Enter passphrase to decrypt project timeline & internal tickets</p>
+    
+    <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+      <div class="relative">
+        <input type="password" id="authPass" required autofocus
+          placeholder="Enter passphrase..."
+          class="w-full px-4 py-2.5 rounded-xl text-sm ctl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-center tracking-wider">
+      </div>
+      <div id="authErr" class="hidden text-xs text-rose-400 font-medium"></div>
+      <button type="submit" id="authSubmit"
+        class="w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] transition-all shadow-lg shadow-indigo-600/30">
+        Unlock Dashboard
+      </button>
+    </form>
+    <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] muted flex items-center justify-center gap-1.5">
+      <span>🛡️</span> Zero-token client-side AES-256-GCM encryption
+    </div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD ROOT -->
+<div id="appRoot" class="hidden max-w-7xl mx-auto card rounded-2xl p-4 sm:p-6 shadow-2xl w-full">
+
+  <!-- TOP HEADER -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b" style="border-color:var(--bd)">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <h1 class="text-xl font-bold m-0" id="uiTitle">Consolidated Program Timeline</h1>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-mono border border-emerald-500/20" id="uiLiveBadge">AES-256 Encrypted</span>
+      </div>
+      <p class="text-xs muted mt-1.5 m-0" id="uiSubtitle">Core App (M5/M6) · Storefront (Ecom) · Marketing Phase 2</p>
+    </div>
+
+    <!-- ACTION CONTROLS & DROPDOWNS -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Lang Toggle -->
+      <button onclick="toggleLang()" class="ctl px-3 py-1.5 rounded-lg text-xs font-semibold">
+        🌐 <span id="langLbl">EN</span>
+      </button>
+
+      <!-- Theme Toggle -->
+      <button onclick="toggleTheme()" class="ctl px-3 py-1.5 rounded-lg text-xs font-semibold">
+        <span id="thIcon">☀️</span> <span id="thLbl">Light</span>
+      </button>
+
+      <!-- Refresh from Linear Payload -->
+      <button onclick="refreshData()" title="Reload latest encrypted dataset" class="ctl px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+        <span id="refIcon">🔄</span> <span id="refLbl">Refresh</span>
+      </button>
+
+      <!-- UNIFIED CLIENT TIMELINE DROPDOWN -->
+      <div class="relative inline-block text-left" id="clientDropdownContainer">
+        <button onclick="toggleDropdown('clientDropMenu')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 flex items-center gap-1.5 shadow-md shadow-indigo-600/20">
+          <span>Client Timeline</span>
+          <span class="text-[10px]">▾</span>
+        </button>
+        <div id="clientDropMenu" class="hidden absolute right-0 mt-1 w-56 rounded-xl card shadow-2xl py-1 z-50 border" style="border-color:var(--bd)">
+          <button onclick="exportXLSX(); toggleDropdown('clientDropMenu')" class="w-full text-left px-3.5 py-2 text-xs flex items-center gap-2 hover:bg-indigo-600/10">
+            <span>📥</span>
+            <div>
+              <div class="font-medium">Download .xlsx</div>
+              <div class="text-[10px] muted">1:1 Client Format with Colors</div>
+            </div>
+          </button>
+          <a href="https://docs.google.com/spreadsheets/d/1cNjQNi8CZU-dUM_0DzazXwiotbUAui1KBX4CVv93854/edit" target="_blank" onclick="toggleDropdown('clientDropMenu')" class="w-full text-left px-3.5 py-2 text-xs flex items-center gap-2 hover:bg-indigo-600/10">
+            <span>📑</span>
+            <div>
+              <div class="font-medium">Open Google Sheets ↗</div>
+              <div class="text-[10px] muted">Timeline Consolidated 2.0</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Lock Session Button -->
+      <button onclick="lockDashboard()" title="Lock dashboard and clear credentials" class="ctl px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-400 hover:text-rose-300">
+        🔒
+      </button>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="flex gap-2 mt-4 p-1.5 rounded-xl overflow-x-auto" style="background:var(--tab);border:1px solid var(--bd)">
+    <button id="b-all" onclick="tab('all')" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+      📊 <span id="tabAllLbl">Program Overview</span>
+    </button>
+    <button id="b-core" onclick="tab('core')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+      🛠️ Core App (M5/M6)
+    </button>
+    <button id="b-store" onclick="tab('store')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+      🛒 Storefront (Ecom)
+    </button>
+    <button id="b-mktg" onclick="tab('mktg')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+      📈 Marketing Phase 2
+    </button>
+    <button id="b-gantt" onclick="tab('gantt')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap text-amber-300 border-amber-500/30">
+      📋 <span id="tabInternalLbl">Internal PM Gantt</span>
+    </button>
+  </div>
+
+  <!-- VIEW CONTAINER 1: OVERVIEW & WORKSTREAMS -->
+  <div id="viewWorkstreams">
+    <!-- TIMELINE LEGEND & STATS -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mt-4 text-xs muted">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded" style="background:#8ECCC6"></i> Core App</span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded" style="background:#F8CDA0"></i> Storefront</span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded" style="background:#B4A7D6"></i> Marketing</span>
+        <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-emerald-400"></i> Done</span>
+        <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-blue-500"></i> In Progress</span>
+        <span class="flex items-center gap-1.5"><i class="w-0.5 h-3 bg-red-500"></i> Client Handoff</span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-slate-700"></i> Winter Break (25.12–03.01)</span>
+      </div>
+      <div class="text-[11px] muted font-mono" id="lastUpdatedLbl">
+        Sync: 2026-11-30
+      </div>
+    </div>
+
+    <!-- GANTT TIMELINE SVG CHART -->
+    <div class="card rounded-xl p-3 sm:p-4 mt-3 overflow-x-auto shadow-inner">
+      <div style="min-width:980px" id="ganttSvgWrap">
+        <svg id="gantt" class="w-full" style="height:380px"></svg>
+      </div>
+    </div>
+
+    <!-- CONSOLIDATED RISKS & ATTENTION (HIGH PRIORITY PM CARDS) -->
+    <div class="mt-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold tracking-wide flex items-center gap-2" id="risksSectionTitle">
+          <span>⚠️</span> Consolidated Risks & Attention Dashboard
+        </h2>
+        <span class="text-[11px] muted" id="risksSubtitle">Auto-evaluated from Linear status and schedule buffers</span>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5" id="risksGrid">
+        <!-- Injected via renderRisksAndAttention() -->
+      </div>
+    </div>
+
+    <!-- WORKSTREAM DETAILS (STATUS, RISKS, ACTIONS) -->
+    <div id="details" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </div>
+
+  <!-- VIEW CONTAINER 2: INTERNAL PM GANTT (INTERACTIVE TICKETS HIERARCHY) -->
+  <div id="viewInternalGantt" class="hidden mt-5">
+    
+    <!-- TOOLBAR & FILTERS -->
+    <div class="card rounded-xl p-4 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="text-xs font-semibold mr-1 muted">Filter:</div>
+        <button onclick="setGanttFilter('all')" id="gf-all" class="ctl px-2.5 py-1 rounded-lg text-xs font-medium active">All Projects</button>
+        <button onclick="setGanttFilter('core')" id="gf-core" class="ctl px-2.5 py-1 rounded-lg text-xs font-medium">Core App</button>
+        <button onclick="setGanttFilter('store')" id="gf-store" class="ctl px-2.5 py-1 rounded-lg text-xs font-medium">Storefront</button>
+        <button onclick="setGanttFilter('mktg')" id="gf-mktg" class="ctl px-2.5 py-1 rounded-lg text-xs font-medium">Marketing</button>
+        <span class="text-slate-600 mx-1">|</span>
+        <button onclick="toggleScopeCreepFilter()" id="gf-creep" class="ctl px-2.5 py-1 rounded-lg text-xs font-medium text-amber-400">
+          🔥 Scope Creep Only (<span id="creepCount">0</span>)
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="relative">
+          <input type="text" id="ganttSearch" oninput="renderInternalGantt()" placeholder="Search key or title..."
+            class="ctl px-3 py-1.5 rounded-lg text-xs w-48 sm:w-60 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <span class="absolute right-2.5 top-1.5 text-xs text-slate-500 pointer-events-none">🔍</span>
+        </div>
+        <button onclick="resetCustomOrder()" class="ctl px-2.5 py-1.5 rounded-lg text-xs font-medium muted hover:text-white" title="Reset custom drag-and-drop order">
+          ↺ Reset
+        </button>
+        <button onclick="exportInternalGanttXLSX()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
+          <span>📥</span> Export Gantt (.xlsx)
+        </button>
+      </div>
+    </div>
+
+    <!-- HIERARCHY TREE / REORDERABLE LIST -->
+    <div id="ganttTreeContainer" class="space-y-4">
+      <!-- Injected via renderInternalGantt() -->
+    </div>
+  </div>
+
+</div>
+
+<!-- TOOLTIP ELEMENT -->
+<div id="tip"></div>
+
+<!-- EMBEDDED FALLBACK CIPHER PAYLOAD (Guarantees local & CDN resilience) -->
+<script id="embeddedEncPayload" type="application/json">{}</script>
+
+<script>
+// GLOBAL APPLICATION STATE
+let APP_DATA = null;
+let cur = 'all';
+let lang = 'uk';
+let theme = 'dark';
+let ganttFilter = 'all';
+let filterOnlyCreep = false;
+let customOrderMap = {};
+
+try {
+  const savedOrder = localStorage.getItem('emanual_gantt_order');
+  if (savedOrder) customOrderMap = JSON.parse(savedOrder);
+} catch(e) {}
+
+// I18N DICTIONARY
+const T = {
+  uk: {
+    gateTitle: "Панель керування проектами",
+    gateSubtitle: "Введіть пароль для розшифрування графіка та тікетів",
+    authSubmit: "Розблокувати панель",
+    uiTitle: "Зведений графік програми",
+    uiSubtitle: "Core App (M5/M6) · Storefront (Ecom) · Marketing Phase 2",
+    tabAll: "Загальний огляд",
+    tabInternal: "Внутрішній PM Gantt",
+    statusTitle: "Поточний статус",
+    risksTitle: "Ризики",
+    todoTitle: "Дії на цей тиждень",
+    hangTitle: "Завислі задачі",
+    scopeTitle: "Скоуп & зміни",
+    risksSectionTitle: "Зведений дашборд ризиків та уваги",
+    risksSubtitle: "Розраховано на основі статусів Linear та буферів релізу",
+    rAtRisk: "Релізи під загрозою (≤ 5 днів)",
+    rCreep: "Scope Creep (Додано за 14 днів)",
+    rBlocked: "Заблоковані / Завислі (>10 днів)",
+    rBottlenecks: "Вузькі місця ресурсів",
+    dragHint: "Перетягуйте ⠿ для зміни пріоритету задач. Порядок зберігається автоматично.",
+    daysSuffix: "дн.",
+    handoffLabel: "Здача клієнту",
+    deliveredLabel: "Здано",
+    refreshing: "Оновлення...",
+    refSuccess: "Оновлено!",
+    invalidPass: "Невірний пароль. Спробуйте ще раз."
+  },
+  en: {
+    gateTitle: "Program Dashboard",
+    gateSubtitle: "Enter passphrase to decrypt project timeline & internal tickets",
+    authSubmit: "Unlock Dashboard",
+    uiTitle: "Consolidated Program Timeline",
+    uiSubtitle: "Core App (M5/M6) · Storefront (Ecom) · Marketing Phase 2",
+    tabAll: "Program Overview",
+    tabInternal: "Internal PM Gantt",
+    statusTitle: "Current Status",
+    risksTitle: "Risks",
+    todoTitle: "Actions for This Week",
+    hangTitle: "Hanging / Inactive Items",
+    scopeTitle: "Scope & Creep Items",
+    risksSectionTitle: "Consolidated Risks & Attention Dashboard",
+    risksSubtitle: "Auto-evaluated from Linear issue states and release buffers",
+    rAtRisk: "Releases at Risk (≤ 5 Days)",
+    rCreep: "Scope Creep (Added in 14 Days)",
+    rBlocked: "Blocked / Stale (>10 Days)",
+    rBottlenecks: "Resource Bottlenecks",
+    dragHint: "Drag ⠿ to reorder priority. Order persists automatically.",
+    daysSuffix: "d",
+    handoffLabel: "Client Handoff",
+    deliveredLabel: "Delivered",
+    refreshing: "Refreshing...",
+    refSuccess: "Refreshed!",
+    invalidPass: "Invalid passphrase. Please retry."
+  }
+};
+
+// WEBCRYPTO DECRYPT HELPER
+async function decryptPayload(password, encPayload) {
+  const enc = new TextEncoder();
+  const s2 = Uint8Array.from(atob(encPayload.salt), c => c.charCodeAt(0));
+  const iv2 = Uint8Array.from(atob(encPayload.iv), c => c.charCodeAt(0));
+  const ct2 = Uint8Array.from(atob(encPayload.ct), c => c.charCodeAt(0));
+  const km2 = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const k2 = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: s2, iterations: encPayload.iter || 150000, hash: 'SHA-256' },
+    km2,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt']
+  );
+  const decBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv2 }, k2, ct2);
+  const decStr = new TextDecoder().decode(decBuf);
+  return JSON.parse(decStr);
+}
+
+// HANDLE AUTHENTICATION
+async function handleAuth(e) {
+  if (e) e.preventDefault();
+  const pass = document.getElementById('authPass').value.trim();
+  const errDiv = document.getElementById('authErr');
+  const btn = document.getElementById('authSubmit');
+  
+  if (!pass) return;
+  errDiv.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Decrypting...';
+
+  try {
+    let encObj = null;
+    try {
+      const resp = await fetch('data.enc.json?t=' + Date.now());
+      if (resp.ok) encObj = await resp.json();
+    } catch(err) {}
+
+    if (!encObj) {
+      const rawText = document.getElementById('embeddedEncPayload').textContent.trim();
+      if (rawText && rawText !== '{}') encObj = JSON.parse(rawText);
+    }
+    if (!encObj) throw new Error('Could not load encrypted dataset.');
+
+    const decrypted = await decryptPayload(pass, encObj);
+    APP_DATA = decrypted;
+    sessionStorage.setItem('dashboard_passphrase', pass);
+    sessionStorage.setItem('dashboard_unlocked', '1');
+
+    document.getElementById('authGate').classList.add('opacity-0', 'pointer-events-none');
+    setTimeout(() => {
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('appRoot').classList.remove('hidden');
+      initDashboard();
+    }, 200);
+
+  } catch(err) {
+    console.error('Decryption failed:', err);
+    errDiv.textContent = T[lang].invalidPass;
+    errDiv.classList.remove('hidden');
+    const form = document.getElementById('authForm');
+    form.classList.add('animate-shake');
+    setTimeout(() => form.classList.remove('animate-shake'), 450);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = T[lang].authSubmit;
+  }
+}
+
+function lockDashboard() {
+  sessionStorage.removeItem('dashboard_passphrase');
+  sessionStorage.removeItem('dashboard_unlocked');
+  APP_DATA = null;
+  location.reload();
+}
+
+async function refreshData() {
+  const pass = sessionStorage.getItem('dashboard_passphrase');
+  if (!pass) return lockDashboard();
+  
+  const icon = document.getElementById('refIcon');
+  const lbl = document.getElementById('refLbl');
+  lbl.textContent = T[lang].refreshing;
+  icon.classList.add('animate-spin');
+
+  try {
+    const resp = await fetch('data.enc.json?t=' + Date.now());
+    if (!resp.ok) throw new Error('Fetch failed: ' + resp.status);
+    const encObj = await resp.json();
+    APP_DATA = await decryptPayload(pass, encObj);
+    lbl.textContent = T[lang].refSuccess;
+    setTimeout(() => { lbl.textContent = 'Refresh'; }, 1500);
+    render();
+  } catch(err) {
+    console.warn('Live refresh error, using cache:', err);
+    lbl.textContent = 'Cached';
+    setTimeout(() => { lbl.textContent = 'Refresh'; }, 1500);
+  } finally {
+    icon.classList.remove('animate-spin');
+  }
+}
+
+// TOGGLES & DROPDOWNS
+function toggleDropdown(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('hidden');
+}
+window.addEventListener('click', (e) => {
+  const container = document.getElementById('clientDropdownContainer');
+  if (container && !container.contains(e.target)) {
+    document.getElementById('clientDropMenu')?.classList.add('hidden');
+  }
+});
+
+function toggleLang() {
+  lang = lang === 'uk' ? 'en' : 'uk';
+  document.documentElement.lang = lang;
+  document.getElementById('langLbl').textContent = lang === 'uk' ? 'EN' : 'UK';
+  render();
+}
+
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.className = theme;
+  document.getElementById('thIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
+  document.getElementById('thLbl').textContent = theme === 'dark' ? 'Light' : 'Dark';
+  render();
+}
+
+function tab(k) {
+  cur = k;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('b-' + k).classList.add('active');
+  
+  if (k === 'gantt') {
+    document.getElementById('viewWorkstreams').classList.add('hidden');
+    document.getElementById('viewInternalGantt').classList.remove('hidden');
+    renderInternalGantt();
+  } else {
+    document.getElementById('viewWorkstreams').classList.remove('hidden');
+    document.getElementById('viewInternalGantt').classList.add('hidden');
+    render();
+  }
+}
+
+// TIMELINE GANTT CHART RENDERING
+const mondays = [];
+for (let d = new Date('2026-09-28'); d <= new Date('2027-07-19'); d = new Date(d.getTime() + 7 * 864e5)) {
+  mondays.push(new Date(d));
+}
+const fmtD = d => String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0');
+const fmtY = d => d.getUTCFullYear();
+const tIdx = d => {
+  const t = new Date(d);
+  let r = 0;
+  mondays.forEach((m, i) => { if (m <= t) r = i; });
+  return r;
+};
+
+const leftW = 190, colW = 18, rowH = 26, topH = 46;
+const nowX = leftW + tIdx('2026-11-27') * colW + colW * 0.7;
+const holStart = leftW + tIdx('2026-12-28') * colW;
+const holEnd = holStart + colW;
+
+function render() {
+  if (!APP_DATA) return;
+  const tDict = T[lang];
+
+  document.getElementById('uiTitle').textContent = tDict.uiTitle;
+  document.getElementById('uiSubtitle').textContent = tDict.uiSubtitle;
+  document.getElementById('tabAllLbl').textContent = tDict.tabAll;
+  document.getElementById('tabInternalLbl').textContent = tDict.tabInternal;
+  document.getElementById('risksSectionTitle').innerHTML = '<span>⚠️</span> ' + tDict.risksSectionTitle;
+  document.getElementById('risksSubtitle').textContent = tDict.risksSubtitle;
+  document.getElementById('lastUpdatedLbl').textContent = 'Sync: ' + APP_DATA.updatedAt.slice(0, 10);
+
+  renderSvgChart();
+  renderRisksAndAttention();
+  renderWorkstreamDetails();
+}
+
+function renderSvgChart() {
+  const S = APP_DATA.schedules;
+  const svg = document.getElementById('gantt');
+  let rows = [];
+  if (cur === 'all') {
+    rows.push({ t: 'head', label: S.core.name, color: '#8ECCC6' });
+    S.core.milestones.forEach(m => rows.push({ t: 'bar', k: 'core', m }));
+    rows.push({ t: 'head', label: S.store.name, color: '#F8CDA0' });
+    S.store.milestones.forEach(m => rows.push({ t: 'bar', k: 'store', m }));
+    rows.push({ t: 'head', label: S.mktg.name, color: '#B4A7D6' });
+    S.mktg.milestones.forEach(m => rows.push({ t: 'bar', k: 'mktg', m }));
+  } else {
+    rows.push({ t: 'head', label: S[cur].name, color: '#' + S[cur].color });
+    S[cur].milestones.forEach(m => rows.push({ t: 'bar', k: cur, m }));
+  }
+
+  const totalH = topH + rows.length * rowH + 16;
+  svg.style.height = totalH + 'px';
+  const totalW = leftW + mondays.length * colW + 10;
+  svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+
+  let h = '';
+  // Top date headers
+  mondays.forEach((m, i) => {
+    const x = leftW + i * colW;
+    h += `<line x1="${x}" y1="${topH - 12}" x2="${x}" y2="${totalH}" class="grid-line"/>`;
+    if (i % 2 === 0 || i === mondays.length - 1) {
+      h += `<text x="${x + 2}" y="${topH - 24}" fill="var(--mu)" font-size="9" font-family="monospace">${fmtD(m)}</text>`;
+    }
+    h += `<text x="${x + colW / 2}" y="${topH - 4}" fill="var(--mu)" font-size="8" text-anchor="middle">w${i + 1}</text>`;
+  });
+
+  // Year labels
+  h += `<text x="${leftW + 4}" y="14" fill="var(--tx)" font-weight="bold" font-size="11">2026</text>`;
+  h += `<text x="${holEnd + 6}" y="14" fill="var(--tx)" font-weight="bold" font-size="11">2027</text>`;
+
+  // Winter holiday stripe
+  h += `<rect x="${holStart}" y="${topH - 12}" width="${colW}" height="${totalH - topH + 12}" fill="rgba(148,163,184,.14)"/>`;
+  h += `<text x="${holStart + colW / 2}" y="${topH - 16}" fill="var(--mu)" font-size="8" text-anchor="middle">hol.</text>`;
+
+  // Today marker (red vertical line)
+  h += `<line x1="${nowX}" y1="${topH - 24}" x2="${nowX}" y2="${totalH}" stroke="#ef4444" stroke-width="2"/>`;
+  h += `<text x="${nowX}" y="${topH - 28}" fill="#ef4444" font-size="9" font-weight="bold" text-anchor="middle">now</text>`;
+
+  // Rows
+  let y = topH;
+  rows.forEach((r, idx) => {
+    if (r.t === 'head') {
+      h += `<rect x="0" y="${y}" width="${totalW}" height="${rowH}" fill="rgba(148,163,184,.05)"/>`;
+      h += `<text x="8" y="${y + 17}" fill="${r.color}" font-weight="bold" font-size="11">${r.label}</text>`;
+    } else {
+      const isAlt = idx % 2 === 0;
+      h += `<rect x="0" y="${y}" width="${totalW}" height="${rowH}" fill="${isAlt ? 'rgba(148,163,184,.02)' : 'transparent'}"/>`;
+      h += `<text x="18" y="${y + 17}" fill="var(--tx)" font-size="11">${r.m.name}</text>`;
+
+      const x1 = leftW + tIdx(r.m.start) * colW;
+      const xDev = leftW + (tIdx(r.m.devEnd) + 1) * colW;
+      const xRel = leftW + (tIdx(r.m.handoff) + 1) * colW;
+      const wDev = Math.max(colW, xDev - x1);
+      const wBuf = Math.max(colW, xRel - xDev);
+
+      const pal = {
+        core: ['#8ECCC6', '#CCE8E4'],
+        store: ['#F8CDA0', '#F9E2CC'],
+        mktg: ['#B4A7D6', '#D9D2E9']
+      }[r.k];
+
+      const barBg = r.m.status === 'done' ? '#10b981' : (r.m.status === 'active' ? pal[0] : pal[1]);
+      const strokeC = r.m.status === 'done' ? '#059669' : (r.m.status === 'active' ? '#2563eb' : '#94a3b8');
+
+      // Dev bar
+      h += `<rect class="bar" data-tip="${r.m.name} [Dev: ${r.m.start} → ${r.m.devEnd}]" x="${x1}" y="${y + 4}" width="${wDev}" height="${rowH - 8}" rx="4" fill="${barBg}" stroke="${strokeC}" stroke-width="1"/>`;
+      
+      // Buffer / Release bar
+      h += `<rect class="bar" data-tip="${r.m.name} [Buffer & Handoff: ${r.m.handoff}]" x="${xDev}" y="${y + 4}" width="${wBuf}" height="${rowH - 8}" rx="4" fill="${barBg}" fill-opacity="0.35" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+      
+      // Release target pin
+      h += `<line x1="${xRel}" y1="${y + 2}" x2="${xRel}" y2="${y + rowH - 2}" stroke="#ef4444" stroke-width="2.5"/>`;
+      h += `<text x="${xRel + 4}" y="${y + 16}" fill="#ef4444" font-size="9" font-weight="bold">${fmtD(new Date(r.m.handoff))}</text>`;
+    }
+    y += rowH;
+  });
+
+  svg.innerHTML = h;
+
+  // Tooltip hooks
+  const tip = document.getElementById('tip');
+  svg.querySelectorAll('.bar').forEach(b => {
+    b.onmouseenter = e => {
+      tip.textContent = b.getAttribute('data-tip');
+      tip.style.opacity = '1';
+    };
+    b.onmousemove = e => {
+      tip.style.left = (e.clientX + 14) + 'px';
+      tip.style.top = (e.clientY + 14) + 'px';
+    };
+    b.onmouseleave = () => tip.style.opacity = '0';
+  });
+}
+
+// RENDER CONSOLIDATED RISKS & ATTENTION DASHBOARD
+function renderRisksAndAttention() {
+  const r = APP_DATA.risksAndAttention;
+  const grid = document.getElementById('risksGrid');
+  const tDict = T[lang];
+
+  grid.innerHTML = `
+    <!-- Card 1: Releases at Risk -->
+    <div class="card rounded-xl p-3.5 border-l-4 border-l-rose-500 shadow-md">
+      <div class="flex items-center justify-between text-xs font-bold text-rose-400 mb-2">
+        <span class="flex items-center gap-1.5">🚨 ${tDict.rAtRisk}</span>
+        <span class="px-1.5 py-0.5 rounded bg-rose-500/10 font-mono">${r.releasesAtRisk.length}</span>
+      </div>
+      <div class="space-y-2">
+        ${r.releasesAtRisk.map(item => `
+          <div class="sub p-2 rounded-lg text-[11px]">
+            <div class="flex items-center justify-between font-semibold">
+              <span class="text-rose-300">${item.workstream} · ${item.milestone}</span>
+              <span class="text-rose-400 font-mono">${item.daysLeft}d left</span>
+            </div>
+            <div class="muted mt-1 leading-snug">${item.desc}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Card 2: Scope Creep -->
+    <div class="card rounded-xl p-3.5 border-l-4 border-l-amber-500 shadow-md">
+      <div class="flex items-center justify-between text-xs font-bold text-amber-400 mb-2">
+        <span class="flex items-center gap-1.5">⚠️ ${tDict.rCreep}</span>
+        <span class="px-1.5 py-0.5 rounded bg-amber-500/10 font-mono">${r.scopeCreep.length}</span>
+      </div>
+      <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+        ${r.scopeCreep.map(item => `
+          <div class="sub p-1.5 rounded-lg text-[11px] flex items-center justify-between gap-1.5">
+            <div class="truncate">
+              <a href="https://linear.app/nomicore/issue/${item.key}" target="_blank" class="font-mono font-bold text-amber-400 hover:underline">${item.key}</a>
+              <span class="muted ml-1">${item.title}</span>
+            </div>
+            <span class="text-[9px] px-1 py-0.5 rounded bg-amber-500/10 text-amber-300 font-mono whitespace-nowrap">${item.addedOn.slice(5)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Card 3: Blocked / Stale -->
+    <div class="card rounded-xl p-3.5 border-l-4 border-l-red-500 shadow-md">
+      <div class="flex items-center justify-between text-xs font-bold text-red-400 mb-2">
+        <span class="flex items-center gap-1.5">🛑 ${tDict.rBlocked}</span>
+        <span class="px-1.5 py-0.5 rounded bg-red-500/10 font-mono">${r.staleBlocked.length}</span>
+      </div>
+      <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+        ${r.staleBlocked.map(item => `
+          <div class="sub p-1.5 rounded-lg text-[11px]">
+            <div class="flex items-center justify-between">
+              <a href="https://linear.app/nomicore/issue/${item.key}" target="_blank" class="font-mono font-bold text-red-400 hover:underline">${item.key}</a>
+              <span class="text-[9px] px-1 py-0.5 rounded bg-red-500/10 text-red-300">${item.status}</span>
+            </div>
+            <div class="muted mt-0.5 truncate">${item.title}</div>
+            <div class="text-[10px] text-amber-300 mt-1 font-medium">↳ ${item.action}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Card 4: Resource Bottlenecks -->
+    <div class="card rounded-xl p-3.5 border-l-4 border-l-blue-500 shadow-md">
+      <div class="flex items-center justify-between text-xs font-bold text-blue-400 mb-2">
+        <span class="flex items-center gap-1.5">👥 ${tDict.rBottlenecks}</span>
+        <span class="px-1.5 py-0.5 rounded bg-blue-500/10 font-mono">${r.resourceBottlenecks.length}</span>
+      </div>
+      <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+        ${r.resourceBottlenecks.map(item => `
+          <div class="sub p-1.5 rounded-lg text-[11px]">
+            <div class="flex items-center justify-between font-semibold">
+              <span class="text-blue-300">${item.resource}</span>
+              <span class="text-[9px] muted">${item.capacity}</span>
+            </div>
+            <div class="muted mt-0.5 leading-snug">${item.risk}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// RENDER WORKSTREAM STATUS PANELS
+function renderWorkstreamDetails() {
+  const d = document.getElementById('details');
+  const S = APP_DATA.schedules;
+  const list = cur === 'all' ? ['core', 'store', 'mktg'] : [cur];
+  const tDict = T[lang];
+
+  d.innerHTML = list.map(k => {
+    const s = S[k];
+    return `
+      <div class="card rounded-xl p-4 shadow-md">
+        <div class="flex items-center justify-between border-b pb-2.5" style="border-color:var(--bd)">
+          <div class="flex items-center gap-2">
+            <i class="w-3 h-3 rounded" style="background:#${s.color}"></i>
+            <h3 class="font-bold text-sm m-0">${s.name}</h3>
+          </div>
+          <span class="text-xs muted font-medium">${s.team[lang]}</span>
+        </div>
+
+        <div class="mt-3 space-y-3 text-xs">
+          <div>
+            <div class="font-semibold text-emerald-400 mb-1">● ${tDict.statusTitle}</div>
+            <ul class="list-disc pl-4 space-y-0.5 muted">
+              ${s.statusSummary[lang].map(x => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <div class="font-semibold text-rose-400 mb-1">▲ ${tDict.risksTitle}</div>
+            <ul class="list-disc pl-4 space-y-0.5 muted">
+              ${s.risks[lang].map(x => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <div class="font-semibold text-indigo-400 mb-1">■ ${tDict.todoTitle}</div>
+            <ul class="list-disc pl-4 space-y-0.5 muted">
+              ${s.todo[lang].map(x => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <div class="font-semibold text-amber-400 mb-1">⏳ ${tDict.hangTitle}</div>
+            <ul class="list-disc pl-4 space-y-0.5 muted">
+              ${s.hang[lang].map(x => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==========================================
+// INTERNAL PM GANTT (INTERACTIVE HIERARCHY & DND)
+// ==========================================
+function setGanttFilter(wId) {
+  ganttFilter = wId;
+  ['all', 'core', 'store', 'mktg'].forEach(x => {
+    const el = document.getElementById('gf-' + x);
+    if (el) el.classList.toggle('active', x === wId);
+  });
+  renderInternalGantt();
+}
+
+function toggleScopeCreepFilter() {
+  filterOnlyCreep = !filterOnlyCreep;
+  const btn = document.getElementById('gf-creep');
+  if (filterOnlyCreep) {
+    btn.classList.add('bg-amber-500/20', 'border-amber-500');
+  } else {
+    btn.classList.remove('bg-amber-500/20', 'border-amber-500');
+  }
+  renderInternalGantt();
+}
+
+function resetCustomOrder() {
+  customOrderMap = {};
+  localStorage.removeItem('emanual_gantt_order');
+  renderInternalGantt();
+}
+
+function getStatusBadge(st) {
+  const s = (st || '').toLowerCase();
+  if (s.includes('done')) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Done</span>';
+  if (s.includes('progress')) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">In Progress</span>';
+  if (s.includes('qa') || s.includes('review')) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">' + st + '</span>';
+  if (s.includes('block') || s.includes('hold')) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">Blocked</span>';
+  if (s.includes('release')) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Ready for Release</span>';
+  return '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/20">' + (st || 'Todo') + '</span>';
+}
+
+function renderInternalGantt() {
+  const tree = document.getElementById('ganttTreeContainer');
+  const search = document.getElementById('ganttSearch')?.value.trim().toLowerCase() || '';
+  const gData = APP_DATA.internalGantt;
+  const S = APP_DATA.schedules;
+  
+  let totalCreep = 0;
+  let html = '';
+
+  const wKeys = ganttFilter === 'all' ? ['core', 'store', 'mktg'] : [ganttFilter];
+
+  wKeys.forEach(wId => {
+    const wSchedule = S[wId];
+    const msGroup = gData[wId];
+    if (!msGroup) return;
+
+    let wHtml = '';
+
+    wSchedule.milestones.forEach(ms => {
+      let tickets = msGroup[ms.id] || [];
+      
+      // Count total creep
+      tickets.forEach(t => { if (t.isNew) totalCreep++; });
+
+      // Apply search filter
+      if (search) {
+        tickets = tickets.filter(t => t.key.toLowerCase().includes(search) || t.title.toLowerCase().includes(search));
+      }
+
+      // Apply scope creep filter
+      if (filterOnlyCreep) {
+        tickets = tickets.filter(t => t.isNew);
+      }
+
+      if (tickets.length === 0 && (search || filterOnlyCreep)) return;
+
+      // Apply custom order if saved
+      const msKey = wId + '_' + ms.id;
+      if (customOrderMap[msKey]) {
+        const orderArr = customOrderMap[msKey];
+        tickets.sort((a, b) => {
+          const idxA = orderArr.indexOf(a.key);
+          const idxB = orderArr.indexOf(b.key);
+          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+          if (idxA !== -1) return -1;
+          if (idxB !== -1) return 1;
+          return a.order - b.order;
+        });
+      }
+
+      const totalDays = tickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
+
+      wHtml += `
+        <div class="card rounded-xl overflow-hidden shadow-sm mb-3 border" style="border-color:var(--bd)">
+          <!-- Milestone Header -->
+          <div class="sub px-4 py-2.5 flex items-center justify-between border-b" style="border-color:var(--bd)">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full" style="background:#${wSchedule.color}"></span>
+              <span class="font-bold text-xs sm:text-sm text-slate-200">${ms.name}</span>
+              <span class="text-[11px] muted font-mono">(${ms.start} → ${ms.handoff})</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="muted">${tickets.length} tickets</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 font-mono font-semibold">${totalDays.toFixed(1)} dev-days</span>
+            </div>
+          </div>
+
+          <!-- Draggable Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="muted border-b text-[10px] uppercase tracking-wider" style="border-color:var(--bd);background:rgba(15,23,42,.3)">
+                  <th class="py-2 px-3 w-8 text-center">Rank</th>
+                  <th class="py-2 px-3 w-24">Key</th>
+                  <th class="py-2 px-3">Title</th>
+                  <th class="py-2 px-3 w-32">Assignee</th>
+                  <th class="py-2 px-3 w-28">Status</th>
+                  <th class="py-2 px-3 w-24">Added On</th>
+                  <th class="py-2 px-3 w-20 text-right">Estimate</th>
+                </tr>
+              </thead>
+              <tbody id="tbody_${msKey}" data-mskey="${msKey}">
+                ${tickets.map((t, idx) => `
+                  <tr draggable="true"
+                      data-key="${t.key}"
+                      data-mskey="${msKey}"
+                      class="border-b transition-colors hover:bg-slate-800/40 cursor-default"
+                      style="border-color:var(--bd)"
+                      ondragstart="handleDragStart(event)"
+                      ondragover="handleDragOver(event)"
+                      ondragleave="handleDragLeave(event)"
+                      ondrop="handleDrop(event)"
+                      ondragend="handleDragEnd(event)">
+                    <td class="py-2 px-3 text-center drag-handle font-mono text-slate-500 text-[11px]" title="Drag to reorder">
+                      ${idx + 1} <span class="opacity-50">⠿</span>
+                    </td>
+                    <td class="py-2 px-3 font-mono font-bold whitespace-nowrap">
+                      <a href="${t.url}" target="_blank" class="text-indigo-400 hover:text-indigo-300 hover:underline flex items-center gap-1">
+                        ${t.key} <span class="text-[9px] opacity-60">↗</span>
+                      </a>
+                    </td>
+                    <td class="py-2 px-3">
+                      <span class="text-slate-200 font-medium">${t.title}</span>
+                      ${t.isNew ? '<span class="ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">NEW</span>' : ''}
+                    </td>
+                    <td class="py-2 px-3 muted whitespace-nowrap">${t.assignee}</td>
+                    <td class="py-2 px-3 whitespace-nowrap">${getStatusBadge(t.status)}</td>
+                    <td class="py-2 px-3 font-mono text-[11px] ${t.isNew ? 'text-amber-400 font-bold' : 'muted'} whitespace-nowrap">
+                      ${t.addedOn}
+                    </td>
+                    <td class="py-2 px-3 font-mono text-right text-slate-300 whitespace-nowrap">
+                      ${t.estimateDays ? t.estimateDays.toFixed(1) + ' d' : '-'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    });
+
+    if (wHtml) {
+      html += `
+        <div class="mb-6">
+          <div class="flex items-center gap-2 mb-3 px-1">
+            <span class="w-3 h-3 rounded" style="background:#${wSchedule.color}"></span>
+            <h2 class="text-base font-bold text-slate-100">${wSchedule.name}</h2>
+            <span class="text-xs muted">· ${wSchedule.team[lang]}</span>
+          </div>
+          ${wHtml}
+        </div>
+      `;
+    }
+  });
+
+  tree.innerHTML = html || '<div class="card p-8 rounded-xl text-center muted text-sm">No tickets match the search or filter criteria.</div>';
+  const cBadge = document.getElementById('creepCount');
+  if (cBadge) cBadge.textContent = totalCreep;
+}
+
+// HTML5 DRAG & DROP HANDLERS
+let draggedRow = null;
+
+function handleDragStart(e) {
+  draggedRow = e.currentTarget;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', draggedRow.getAttribute('data-key'));
+  setTimeout(() => draggedRow.classList.add('dragging'), 0);
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const targetRow = e.currentTarget;
+  if (targetRow && targetRow !== draggedRow && targetRow.getAttribute('data-mskey') === draggedRow.getAttribute('data-mskey')) {
+    targetRow.classList.add('drag-over');
+  }
+}
+
+function handleDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  const targetRow = e.currentTarget;
+  targetRow.classList.remove('drag-over');
+  
+  if (!draggedRow || targetRow === draggedRow) return;
+  const msKey = targetRow.getAttribute('data-mskey');
+  if (draggedRow.getAttribute('data-mskey') !== msKey) return;
+
+  const tbody = document.getElementById('tbody_' + msKey);
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const draggedIdx = rows.indexOf(draggedRow);
+  const targetIdx = rows.indexOf(targetRow);
+
+  if (draggedIdx < targetIdx) {
+    targetRow.after(draggedRow);
+  } else {
+    targetRow.before(draggedRow);
+  }
+
+  // Update order in customOrderMap
+  const newOrder = Array.from(tbody.querySelectorAll('tr')).map(r => r.getAttribute('data-key'));
+  customOrderMap[msKey] = newOrder;
+  localStorage.setItem('emanual_gantt_order', JSON.stringify(customOrderMap));
+
+  // Re-number ranks in place
+  Array.from(tbody.querySelectorAll('tr')).forEach((r, i) => {
+    r.querySelector('.drag-handle').innerHTML = (i + 1) + ' <span class="opacity-50">⠿</span>';
+  });
+}
+
+function handleDragEnd(e) {
+  if (draggedRow) draggedRow.classList.remove('dragging');
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  draggedRow = null;
+}
+
+// ==========================================
+// EXPORTS (.XLSX)
+// ==========================================
+// 1. CLIENT TIMELINE (1:1 Styled Excel)
+function exportXLSX() {
+  if (!APP_DATA) return;
+  const S = APP_DATA.schedules;
+  const nowW = tIdx('2026-11-27'), holW = tIdx('2026-12-28');
+  const nowCol = nowW + 2, nCols = mondays.length + 3;
+  const wToCol = w => w <= nowW ? w + 1 : w + 2;
+  const holCol = wToCol(holW);
+
+  const rows = [], styles = [];
+  const pushRow = r => rows.push(r.concat(new Array(Math.max(0, nCols - r.length)).fill('')));
+  const redFill = { fgColor: { rgb: 'FF0000' } };
+  const thinBlk = { style: 'thin', color: { rgb: '000000' } };
+  const thickRed = { style: 'thick', color: { rgb: 'FF0000' } };
+
+  pushRow([]);
+  pushRow(['Consolidated Program Timeline']); styles.push([1, 0, { font: { bold: true, sz: 15 } }]);
+  pushRow(['Version 20261130']); styles.push([2, 0, { font: { bold: true, sz: 10 } }]);
+  pushRow([]);
+
+  [['mktg', 'Marketing Site Phase 2 – Timeline', 'B4A7D6', 'D9D2E9'],
+   ['store', 'Commerce Site – Timeline', 'F8CDA0', 'F9E2CC'],
+   ['core', 'Core App M5-M6 – Timeline', '8ECCC6', 'CCE8E4']].forEach(([k, title, c1, c2]) => {
+    const rNow = new Array(nCols).fill(''); rNow[nowCol - 1] = 'now'; pushRow(rNow);
+    styles.push([rows.length - 1, nowCol - 1, { font: { sz: 8 }, alignment: { horizontal: 'right' } }]);
+    styles.push([rows.length - 1, nowCol, { fill: redFill }]);
+
+    const rYr = new Array(nCols).fill(''); rYr[holCol - 1] = '← 2026'; rYr[holCol] = '2027 →'; pushRow(rYr);
+    styles.push([rows.length - 1, nowCol, { fill: redFill }]);
+    styles.push([rows.length - 1, holCol - 1, { font: { sz: 9 }, alignment: { horizontal: 'right' }, border: { right: thinBlk } }]);
+    styles.push([rows.length - 1, holCol, { font: { sz: 9 }, alignment: { horizontal: 'left' } }]);
+
+    const rDt = new Array(nCols).fill(''); rDt[0] = title;
+    mondays.forEach((m, w) => { rDt[wToCol(w)] = fmtD(m); });
+    pushRow(rDt);
+    styles.push([rows.length - 1, 0, { font: { bold: true, sz: 12 }, border: { bottom: thinBlk } }]);
+    for (let c = 1; c < nCols - 1; c++) {
+      styles.push([rows.length - 1, c, c === nowCol ? { fill: redFill, border: { bottom: thinBlk } } : { font: { sz: 7 }, alignment: { horizontal: 'center' }, border: { bottom: thinBlk } }]);
+    }
+
+    const rWk = new Array(nCols).fill('');
+    mondays.forEach((_, w) => { rWk[wToCol(w)] = 'w' + (w + 1); });
+    pushRow(rWk);
+    styles.push([rows.length - 1, nowCol, { fill: redFill }]);
+    for (let c = 1; c < nCols - 1; c++) {
+      if (c !== nowCol) styles.push([rows.length - 1, c, { font: { sz: 9 }, alignment: { horizontal: 'center' } }]);
+    }
+
+    S[k].milestones.forEach((m, i) => {
+      const r = new Array(nCols).fill(''), rIdx = rows.length;
+      r[0] = m.name;
+      const a = tIdx(m.start), b = tIdx(m.handoff), bg = i % 2 === 0 ? c1 : c2;
+      for (let w = a; w <= b; w++) {
+        const colI = wToCol(w);
+        if (w === holW) {
+          r[colI] = 'hol.';
+          styles.push([rIdx, colI, { fill: { fgColor: { rgb: 'EFEFEF' } }, font: { sz: 8 }, alignment: { horizontal: 'center' } }]);
+        } else {
+          styles.push([rIdx, colI, { fill: { fgColor: { rgb: bg } } }]);
+        }
+      }
+      let lblCol = wToCol(b) + 1; if (lblCol === nowCol) lblCol++;
+      r[lblCol] = m.status === 'done' ? 'Delivered' : fmtD(new Date(m.handoff));
+      styles.push([rIdx, lblCol, { font: { sz: 10, bold: true }, border: { left: thickRed } }]);
+      styles.push([rIdx, nowCol, { fill: redFill }]);
+      pushRow(r);
+    });
+    pushRow([]); pushRow([]);
+  });
+
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [];
+  for (let c = 0; c < nCols; c++) {
+    if (c === 0) ws['!cols'].push({ wch: 38 });
+    else if (c === nowCol) ws['!cols'].push({ wch: 0.8 });
+    else if (c === nCols - 1) ws['!cols'].push({ wch: 24 });
+    else ws['!cols'].push({ wch: 5.5 });
+  }
+  styles.forEach(([r, c, s]) => {
+    const addr = XLSX.utils.encode_cell({ r, c });
+    if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+    ws[addr].s = s;
+  });
+  XLSX.utils.book_append_sheet(wb, ws, 'Timeline Consolidated 2.0');
+  XLSX.writeFile(wb, 'Timeline_Consolidated_2.0.xlsx');
+}
+
+// 2. INTERNAL PM GANTT EXPORT (.XLSX)
+function exportInternalGanttXLSX() {
+  if (!APP_DATA) return;
+  const S = APP_DATA.schedules;
+  const gData = APP_DATA.internalGantt;
+
+  const rows = [
+    ['Consolidated Internal PM Gantt — Scope & Ticket Breakdown'],
+    ['Generated: ' + new Date().toISOString().slice(0, 10)],
+    [],
+    ['Workstream', 'Milestone', 'Rank', 'Key', 'Title', 'Assignee', 'Status', 'Added On', 'Estimate (Dev-Days)', 'Scope Creep', 'Linear URL']
+  ];
+
+  ['core', 'store', 'mktg'].forEach(wId => {
+    const wSchedule = S[wId];
+    const msGroup = gData[wId];
+    if (!msGroup) return;
+
+    wSchedule.milestones.forEach(ms => {
+      let tickets = msGroup[ms.id] || [];
+      const msKey = wId + '_' + ms.id;
+      if (customOrderMap[msKey]) {
+        const orderArr = customOrderMap[msKey];
+        tickets.sort((a, b) => {
+          const idxA = orderArr.indexOf(a.key);
+          const idxB = orderArr.indexOf(b.key);
+          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+          if (idxA !== -1) return -1;
+          if (idxB !== -1) return 1;
+          return a.order - b.order;
+        });
+      }
+
+      tickets.forEach((t, idx) => {
+        rows.push([
+          wSchedule.name,
+          ms.name,
+          idx + 1,
+          t.key,
+          t.title,
+          t.assignee,
+          t.status,
+          t.addedOn,
+          t.estimateDays || 0,
+          t.isNew ? 'YES (Scope Creep)' : 'Planned',
+          t.url
+        ]);
+      });
+    });
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 22 }, { wch: 32 }, { wch: 6 }, { wch: 12 }, { wch: 45 },
+    { wch: 20 }, { wch: 18 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 45 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Internal_PM_Gantt');
+  XLSX.writeFile(wb, 'Internal_PM_Gantt_Breakdown.xlsx');
+}
+
+// INITIALIZATION
+function initDashboard() {
+  render();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const savedPass = sessionStorage.getItem('dashboard_passphrase');
+  if (savedPass) {
+    document.getElementById('authPass').value = savedPass;
+    handleAuth();
+  }
+});
+</script>
+</body>
+</html>
