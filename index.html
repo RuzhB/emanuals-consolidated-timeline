@@ -262,7 +262,7 @@ Sync: 2026-11-30
 <svg id="gantt" class="w-full" style="height:380px"></svg>
 </div>
 </div>
-<div class="mt-6">
+<div class="mt-6" id="risksSectionContainer">
 <div class="flex items-center justify-between mb-3">
 <h2 class="text-sm font-bold tracking-wide flex items-center gap-2" id="risksSectionTitle">
 <span>⚠️</span> Consolidated Risks & Attention Dashboard
@@ -336,21 +336,44 @@ class="ctl px-3 py-1.5 rounded-lg text-xs w-44 sm:w-56 focus:outline-none focus:
       <div class="flex items-center gap-2">
         <span class="text-xl">📝</span>
         <h2 class="text-base font-bold text-[var(--tx)]">Change Requests & Scope Variations Register</h2>
-        <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono border border-amber-500/30" id="crTotalPill">0 tickets</span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono border border-amber-500/30" id="crTotalPill">8 tickets</span>
       </div>
-      <p class="text-xs muted mt-0.5">Track, review, and evaluate tickets added after baseline scope or requested by client</p>
+      <p class="text-xs muted mt-0.5">Track, review, and bill tickets added after baseline scope or requested by client</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
+      <!-- Filter: All / Not Invoiced / Invoiced -->
+      <div class="inline-flex rounded-lg border p-0.5 ctl" style="border-color:var(--bd)">
+        <button onclick="setCrInvoicedFilter('all')" id="btnCrFilterAll" class="px-2.5 py-1 rounded text-xs font-semibold transition-colors bg-indigo-600 text-white">
+          All (<span id="crCountAll">8</span>)
+        </button>
+        <button onclick="setCrFilterUninvoiced()" id="btnCrFilterUninvoiced" class="px-2.5 py-1 rounded text-xs font-semibold transition-colors text-amber-400 hover:text-amber-300">
+          ⏳ Not Invoiced (<span id="crCountUninvoiced">8</span>)
+        </button>
+        <button onclick="setCrFilterInvoiced()" id="btnCrFilterInvoiced" class="px-2.5 py-1 rounded text-xs font-semibold transition-colors text-emerald-400 hover:text-emerald-300">
+          ✅ Invoiced (<span id="crCountInvoiced">0</span>)
+        </button>
+      </div>
+
+      <!-- Quick Add CR Input -->
+      <div class="flex items-center gap-1">
+        <input type="text" id="crQuickAddInput" placeholder="Add key (e.g. NOM-123)"
+               onkeydown="if(event.key==='Enter') quickAddCr()"
+               class="ctl px-2.5 py-1.5 rounded-lg text-xs w-32 sm:w-36 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono uppercase">
+        <button onclick="quickAddCr()" class="ctl px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-400 hover:text-amber-300 hover:border-amber-500/50">
+          + Add
+        </button>
+      </div>
+
       <div class="relative">
-        <input type="text" id="crSearch" oninput="renderChangeRequestsView()" placeholder="Search CR key, title..."
-               class="ctl px-3 py-1.5 rounded-lg text-xs w-44 sm:w-56 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <input type="text" id="crSearch" oninput="renderChangeRequestsView()" placeholder="Search key, title..."
+               class="ctl px-3 py-1.5 rounded-lg text-xs w-32 sm:w-40 focus:outline-none focus:ring-1 focus:ring-indigo-500">
         <span class="absolute right-2.5 top-1.5 text-xs text-slate-500 pointer-events-none">🔍</span>
       </div>
-      <button onclick="copyCrSummary()" id="btnCopyCr" class="ctl px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:text-indigo-400">
-        <span>📋</span> <span id="copyCrLbl">Copy Summary</span>
+      <button onclick="copyCrSummary()" id="btnCopyCr" class="ctl px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:text-indigo-400">
+        <span>📋</span> <span id="copyCrLbl">Copy</span>
       </button>
       <button onclick="exportChangeRequestsXLSX()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
-        <span>📥</span> Export CRs (.xlsx)
+        <span>📥</span> .xlsx
       </button>
     </div>
   </div>
@@ -685,20 +708,208 @@ function toggleFoldAll() {
 }
 
 // --- CHANGE REQUESTS STATE & LOGIC ---
+const INITIAL_CR_REGISTRY = [
+  {
+    project: 'NOM',
+    key: 'NOM-708',
+    title: "Analytics: Fire 'email_verified' event in dataLayer on email verification completion",
+    whatItIs: "Event trigger pushing verified email completions into Google Tag Manager / dataLayer.",
+    whyWeDidIt: "Enables ad platforms (Google Ads, Meta Pixel) and Klaviyo to track verified sign-up conversions and trigger onboarding flows.",
+    workstreamId: 'core',
+    workstreamName: 'Core App (M5/M6)',
+    workstreamColor: '8ECCC6',
+    milestoneId: 'R2',
+    milestoneName: 'Release 2 - Answers beyond the manuals',
+    assignee: 'Dinh',
+    status: 'Done',
+    estimateDays: 1.0,
+    addedOn: '2026-11-20',
+    url: 'https://linear.app/nomicore/issue/NOM-708'
+  },
+  {
+    project: 'NOM',
+    key: 'NOM-608',
+    title: "VIN decode: use the Vehicle Databases APIs on the client's plan (NHTSA first, then Advanced or Europe VIN Decode)",
+    whatItIs: "Reconfiguration routing VIN lookups through APIs covered by the client's subscription plan.",
+    whyWeDidIt: "Fixes production VIN decode failures while querying free NHTSA endpoints first to conserve paid client API credits.",
+    workstreamId: 'core',
+    workstreamName: 'Core App (M5/M6)',
+    workstreamColor: '8ECCC6',
+    milestoneId: 'R2',
+    milestoneName: 'Release 2 - Answers beyond the manuals',
+    assignee: 'Dinh',
+    status: 'Done',
+    estimateDays: 1.5,
+    addedOn: '2026-11-22',
+    url: 'https://linear.app/nomicore/issue/NOM-608'
+  },
+  {
+    project: 'NOM',
+    key: 'NOM-711',
+    title: "Count auth rate limits per visitor IP, not per Vercel server IP, before the Meta campaign",
+    whatItIs: "Network fix tracking authentication rate limits by visitor IP instead of shared Vercel proxy IPs.",
+    whyWeDidIt: "Prevents legitimate users from receiving false 'Rate limit exceeded' errors during high-volume ad campaign traffic.",
+    workstreamId: 'core',
+    workstreamName: 'Core App (M5/M6)',
+    workstreamColor: '8ECCC6',
+    milestoneId: 'R2',
+    milestoneName: 'Release 2 - Answers beyond the manuals',
+    assignee: 'Dinh',
+    status: 'Done',
+    estimateDays: 1.0,
+    addedOn: '2026-11-25',
+    url: 'https://linear.app/nomicore/issue/NOM-711'
+  },
+  {
+    project: 'MSE',
+    key: 'MSE-206',
+    title: "Add social links section to author page",
+    whatItIs: "UI block displaying external social profile links (LinkedIn, X) on author pages.",
+    whyWeDidIt: "Boosts author credibility and Google EEAT (Experience, Expertise, Authoritativeness) rankings for marketing articles.",
+    workstreamId: 'store',
+    workstreamName: 'Storefront (Ecom)',
+    workstreamColor: 'F8CDA0',
+    milestoneId: 'R3',
+    milestoneName: 'Release 3 - New page types & SEO',
+    assignee: 'Kien',
+    status: 'Done',
+    estimateDays: 1.0,
+    addedOn: '2026-11-15',
+    url: 'https://linear.app/nomicore/issue/MSE-206'
+  },
+  {
+    project: 'MSE',
+    key: 'MSE-250',
+    title: "Update primary registration CTA copy to 'Get Started Free'",
+    whatItIs: "Button copy and micro-copy updates across storefront registration entry points.",
+    whyWeDidIt: "Aligns landing page messaging with paid Meta ad creative to optimize conversion rates.",
+    workstreamId: 'store',
+    workstreamName: 'Storefront (Ecom)',
+    workstreamColor: 'F8CDA0',
+    milestoneId: 'R2',
+    milestoneName: 'Release 2 - Find and buy',
+    assignee: 'Kien',
+    status: 'Done',
+    estimateDays: 0.5,
+    addedOn: '2026-11-18',
+    url: 'https://linear.app/nomicore/issue/MSE-250'
+  },
+  {
+    project: 'MSE',
+    key: 'MSE-202',
+    title: "Pre-flight verification: Disable waitlist and enable open registration with 14-day free trial",
+    whatItIs: "Configuration switch removing waitlist gating and enabling open 14-day trial sign-ups.",
+    whyWeDidIt: "Transitions platform from closed testing to full commercial launch ahead of marketing campaigns.",
+    workstreamId: 'store',
+    workstreamName: 'Storefront (Ecom)',
+    workstreamColor: 'F8CDA0',
+    milestoneId: 'R2',
+    milestoneName: 'Release 2 - Find and buy',
+    assignee: 'Kien',
+    status: 'Done',
+    estimateDays: 1.0,
+    addedOn: '2026-11-19',
+    url: 'https://linear.app/nomicore/issue/MSE-202'
+  },
+  {
+    project: 'MSE',
+    key: 'MSE-110',
+    title: "Phase 2 Waitlist Rollout: Batch #1 (500 users) invite dispatch script & pre-flight verification",
+    whatItIs: "Automated invite dispatch script and verification workflow for the initial 500-user waitlist cohort.",
+    whyWeDidIt: "Validates email deliverability, platform load, and activation rates on a controlled sample before public rollout.",
+    workstreamId: 'store',
+    workstreamName: 'Storefront (Ecom)',
+    workstreamColor: 'F8CDA0',
+    milestoneId: 'R2',
+    milestoneName: 'Release 2 - Find and buy',
+    assignee: 'Kien',
+    status: 'Done',
+    estimateDays: 1.5,
+    addedOn: '2026-11-20',
+    url: 'https://linear.app/nomicore/issue/MSE-110'
+  },
+  {
+    project: 'MSE',
+    key: 'MSE-106',
+    title: "Cookiebot UI: Hide header logo & add 'Cookie Settings' footer link",
+    whatItIs: "Front-end styling override removing third-party Cookiebot logos and adding a footer settings link.",
+    whyWeDidIt: "Preserves white-label branding while maintaining strict GDPR and ePrivacy legal compliance.",
+    workstreamId: 'store',
+    workstreamName: 'Storefront (Ecom)',
+    workstreamColor: 'F8CDA0',
+    milestoneId: 'R1',
+    milestoneName: 'Release 1 - First go-live',
+    assignee: 'Kien',
+    status: 'Done',
+    estimateDays: 0.5,
+    addedOn: '2026-11-12',
+    url: 'https://linear.app/nomicore/issue/MSE-106'
+  }
+];
+
+const DEFAULT_CR_KEYS = INITIAL_CR_REGISTRY.map(x => x.key);
+
+// Versioned storage key ensures fresh clean update to the 8 approved CRs
+let crStorageVersion = localStorage.getItem('emanual_cr_v4');
 let changeRequestKeys = JSON.parse(localStorage.getItem('emanual_change_requests') || 'null');
-const defaultCRs = ["NOM-608", "MSE-251", "NOM-703", "NOM-706", "NOM-707", "NOM-708", "NOM-468", "NOM-437", "MSE-206", "MSE-205", "MSE-250", "MSE-202", "MSE-110", "MSE-106", "MSE-105", "MSE-225", "MSE-226", "MSE-245"];
-if (!changeRequestKeys) {
-  changeRequestKeys = defaultCRs;
+if (!crStorageVersion || !changeRequestKeys) {
+  changeRequestKeys = [...DEFAULT_CR_KEYS];
   localStorage.setItem('emanual_change_requests', JSON.stringify(changeRequestKeys));
-} else {
-  ['NOM-703', 'MSE-251', 'NOM-608'].forEach(k => {
-    if (!changeRequestKeys.includes(k)) changeRequestKeys.unshift(k);
-  });
-  localStorage.setItem('emanual_change_requests', JSON.stringify(changeRequestKeys));
+  localStorage.setItem('emanual_cr_v4', '4.0');
 }
+
+// Invoiced status mapping: { [key: string]: boolean } - default is false (Not Invoiced)
+let crInvoicedMap = JSON.parse(localStorage.getItem('emanual_cr_invoiced_map') || '{}');
+let crCurrentFilter = 'all'; // 'all' | 'uninvoiced' | 'invoiced'
 
 function isChangeRequest(key) {
   return changeRequestKeys.includes(key);
+}
+
+function isCrInvoiced(key) {
+  return !!crInvoicedMap[key];
+}
+
+function toggleCrInvoiced(key, e) {
+  if (e) e.stopPropagation();
+  crInvoicedMap[key] = !crInvoicedMap[key];
+  localStorage.setItem('emanual_cr_invoiced_map', JSON.stringify(crInvoicedMap));
+  renderChangeRequestsView();
+}
+
+function setCrInvoicedFilter(filter) {
+  crCurrentFilter = filter;
+  updateFilterButtonsUI();
+  renderChangeRequestsView();
+}
+
+function setCrFilterUninvoiced() {
+  setCrInvoicedFilter('uninvoiced');
+}
+
+function setCrFilterInvoiced() {
+  setCrInvoicedFilter('invoiced');
+}
+
+function updateFilterButtonsUI() {
+  const bAll = document.getElementById('btnCrFilterAll');
+  const bUn = document.getElementById('btnCrFilterUninvoiced');
+  const bIn = document.getElementById('btnCrFilterInvoiced');
+  if (bAll) {
+    bAll.className = crCurrentFilter === 'all'
+      ? 'px-2.5 py-1 rounded text-xs font-semibold transition-colors bg-indigo-600 text-white'
+      : 'px-2.5 py-1 rounded text-xs font-semibold transition-colors muted hover:text-[var(--tx)]';
+  }
+  if (bUn) {
+    bUn.className = crCurrentFilter === 'uninvoiced'
+      ? 'px-2.5 py-1 rounded text-xs font-semibold transition-colors bg-amber-600 text-white'
+      : 'px-2.5 py-1 rounded text-xs font-semibold transition-colors text-amber-400 hover:text-amber-300';
+  }
+  if (bIn) {
+    bIn.className = crCurrentFilter === 'invoiced'
+      ? 'px-2.5 py-1 rounded text-xs font-semibold transition-colors bg-emerald-600 text-white'
+      : 'px-2.5 py-1 rounded text-xs font-semibold transition-colors text-emerald-400 hover:text-emerald-300';
+  }
 }
 
 function toggleChangeRequest(key, e) {
@@ -718,49 +929,159 @@ function toggleChangeRequest(key, e) {
   }
 }
 
+function quickAddCr() {
+  const input = document.getElementById('crQuickAddInput');
+  const key = input?.value.trim().toUpperCase();
+  if (!key) return;
+  if (!changeRequestKeys.includes(key)) {
+    changeRequestKeys.unshift(key);
+    localStorage.setItem('emanual_change_requests', JSON.stringify(changeRequestKeys));
+    updateCrBadgeCounts();
+  }
+  input.value = '';
+  renderChangeRequestsView();
+}
+
 function updateCrBadgeCounts() {
   const badge = document.getElementById('crHeaderCount');
   if (badge) badge.textContent = changeRequestKeys.length;
 }
 
-function copyCrSummary() {
-  const S = APP_DATA?.schedules;
-  const gData = APP_DATA?.internalGantt;
-  if (!S || !gData) return;
+function buildResolvedCrTickets() {
+  const S = APP_DATA?.schedules || {};
+  const gData = APP_DATA?.internalGantt || {};
   
+  // 1. Gather all Gantt tickets
   let allTickets = [];
   ['mktg', 'store', 'core', 'maint'].forEach(wId => {
-    const wSchedule = S[wId];
+    const wSchedule = S[wId] || {};
     const msGroup = gData[wId] || {};
     (wSchedule.milestones || []).forEach(ms => {
       (msGroup[ms.id] || []).forEach(t => {
         const item = normTicket(t);
+        item.workstreamId = wId;
         item.workstreamName = wSchedule.name;
+        item.workstreamColor = wSchedule.color;
+        item.milestoneId = ms.id;
         item.milestoneName = ms.name;
         allTickets.push(item);
       });
     });
   });
-  customActivities.forEach(a => {
-    allTickets.push({ key: a.k, title: a.t, assignee: a.a, status: a.s, customEnv: a.env, addedOn: a.d, estimateDays: a.e, workstreamName: a.workstreamId, milestoneName: a.milestoneId });
+
+  (customActivities || []).forEach(a => {
+    const wSchedule = S[a.workstreamId] || { name: a.workstreamId, color: '8ECCC6' };
+    allTickets.push({
+      key: a.k,
+      title: a.t,
+      assignee: a.a,
+      status: a.s,
+      customEnv: a.env,
+      addedOn: a.d,
+      estimateDays: a.e,
+      url: `https://linear.app/nomicore/issue/${a.k}`,
+      workstreamId: a.workstreamId,
+      workstreamName: wSchedule.name,
+      workstreamColor: wSchedule.color,
+      milestoneId: a.milestoneId,
+      milestoneName: a.milestoneId,
+      isCustom: true,
+      id: a.id
+    });
   });
 
-  const crTickets = allTickets.filter(t => changeRequestKeys.includes(t.key));
-  const totalDays = crTickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
+  const registryMap = new Map(INITIAL_CR_REGISTRY.map(cr => [cr.key, cr]));
 
-  let text = `*Change Requests / Scope Variations Summary (${crTickets.length} tickets, ${totalDays.toFixed(1)} dev-days)*\n\n`;
+  const crTickets = [];
+  changeRequestKeys.forEach(key => {
+    if (registryMap.has(key)) {
+      const reg = registryMap.get(key);
+      crTickets.push({
+        ...reg,
+        invoiced: isCrInvoiced(key)
+      });
+    } else {
+      const found = allTickets.find(t => t.key === key);
+      if (found) {
+        crTickets.push({
+          project: key.startsWith('NOM') ? 'NOM' : (key.startsWith('MSE') ? 'MSE' : 'OTHER'),
+          key: found.key,
+          title: found.title,
+          whatItIs: found.title,
+          whyWeDidIt: "Requested scope change / addition during implementation",
+          workstreamId: found.workstreamId,
+          workstreamName: found.workstreamName,
+          workstreamColor: found.workstreamColor,
+          milestoneId: found.milestoneId,
+          milestoneName: found.milestoneName,
+          assignee: found.assignee,
+          status: found.status,
+          estimateDays: found.estimateDays || 1.0,
+          addedOn: found.addedOn || '2026-11-30',
+          url: found.url && found.url !== '#' ? found.url : `https://linear.app/nomicore/issue/${found.key}`,
+          invoiced: isCrInvoiced(key)
+        });
+      } else {
+        crTickets.push({
+          project: key.startsWith('NOM') ? 'NOM' : (key.startsWith('MSE') ? 'MSE' : 'OTHER'),
+          key: key,
+          title: key,
+          whatItIs: "Directly added Change Request",
+          whyWeDidIt: "Scope addition tracked for billing",
+          workstreamId: key.startsWith('NOM') ? 'core' : 'store',
+          workstreamName: key.startsWith('NOM') ? 'Core App (M5/M6)' : 'Storefront (Ecom)',
+          workstreamColor: key.startsWith('NOM') ? '8ECCC6' : 'F8CDA0',
+          milestoneId: 'CR',
+          milestoneName: 'Change Requests',
+          assignee: 'Unassigned',
+          status: 'Done',
+          estimateDays: 1.0,
+          addedOn: '2026-11-30',
+          url: `https://linear.app/nomicore/issue/${key}`,
+          invoiced: isCrInvoiced(key)
+        });
+      }
+    }
+  });
+
+  return crTickets;
+}
+
+function copyCrSummary() {
+  const crTickets = buildResolvedCrTickets();
+  if (!crTickets.length) return;
+
+  const totalDays = crTickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
+  const invoicedCount = crTickets.filter(t => t.invoiced).length;
+  const uninvoicedCount = crTickets.length - invoicedCount;
+
+  let text = `*Change Requests Register (${crTickets.length} tickets, ${totalDays.toFixed(1)} dev-days)*
+`;
+  text += `Billing Summary: ${uninvoicedCount} Pending Invoicing, ${invoicedCount} Invoiced
+
+`;
+
   crTickets.forEach((t, i) => {
-    text += `${i+1}. [${t.key}] ${t.title} (${t.workstreamName} · ${t.assignee} · Env: ${t.customEnv || getEnvironmentText(t.status)} · ${t.estimateDays || 1}d)\n`;
+    const invStr = t.invoiced ? '✅ Invoiced' : '⏳ Pending Invoicing (Not Invoiced)';
+    text += `${i+1}. [${t.project}] ${t.key}: ${t.title}
+`;
+    text += `   • What It Is: ${t.whatItIs}
+`;
+    text += `   • Why We Did It: ${t.whyWeDidIt}
+`;
+    text += `   • Billing: ${invStr} · Status: ${t.status} · Assignee: ${t.assignee} · Est: ${(t.estimateDays||1).toFixed(1)}d
+
+`;
   });
 
   navigator.clipboard.writeText(text).then(() => {
     const lbl = document.getElementById('copyCrLbl');
     if (lbl) {
       lbl.textContent = '✓ Copied!';
-      setTimeout(() => { lbl.textContent = 'Copy Summary'; }, 2000);
+      setTimeout(() => { lbl.textContent = 'Copy'; }, 2000);
     }
   }).catch(() => {
-    alert('Summary copied to clipboard!');
+    alert('CR summary copied to clipboard!');
   });
 }
 
@@ -769,43 +1090,25 @@ function exportChangeRequestsXLSX() {
     alert('XLSX library not ready. Please try again.');
     return;
   }
-  const S = APP_DATA?.schedules;
-  const gData = APP_DATA?.internalGantt;
-  if (!S || !gData) return;
-
-  let allTickets = [];
-  ['mktg', 'store', 'core', 'maint'].forEach(wId => {
-    const wSchedule = S[wId];
-    const msGroup = gData[wId] || {};
-    (wSchedule.milestones || []).forEach(ms => {
-      (msGroup[ms.id] || []).forEach(t => {
-        const item = normTicket(t);
-        item.workstreamName = wSchedule.name;
-        item.milestoneName = ms.name;
-        allTickets.push(item);
-      });
-    });
-  });
-  customActivities.forEach(a => {
-    allTickets.push({ key: a.k, title: a.t, assignee: a.a, status: a.s, customEnv: a.env, addedOn: a.d, estimateDays: a.e, workstreamName: a.workstreamId, milestoneName: a.milestoneId });
-  });
-
-  const crTickets = allTickets.filter(t => changeRequestKeys.includes(t.key));
+  const crTickets = buildResolvedCrTickets();
   const dataRows = [
-    ['#', 'Ticket Key', 'Title / Scope', 'Workstream', 'Milestone', 'Assignee', 'Status', 'Environment', 'Added On', 'Estimate (dev-days)']
+    ['#', 'Project', 'Linear Key', 'Ticket Name', 'What It Is', 'Why We Did It', 'Invoiced?', 'Status', 'Assignee', 'Workstream', 'Milestone', 'Estimate (days)', 'Linear URL']
   ];
   crTickets.forEach((t, idx) => {
     dataRows.push([
       idx + 1,
+      t.project,
       t.key,
       t.title,
+      t.whatItIs,
+      t.whyWeDidIt,
+      t.invoiced ? 'Yes (Invoiced)' : 'No (Pending)',
+      t.status,
+      t.assignee,
       t.workstreamName,
       t.milestoneName,
-      t.assignee,
-      t.status,
-      t.customEnv || getEnvironmentText(t.status),
-      t.addedOn,
-      t.estimateDays || 1.0
+      t.estimateDays || 1.0,
+      t.url
     ]);
   });
 
@@ -821,109 +1124,73 @@ function renderChangeRequestsView() {
   const search = document.getElementById('crSearch')?.value.trim().toLowerCase() || '';
   if (!container || !APP_DATA) return;
 
-  const S = APP_DATA.schedules;
-  const gData = APP_DATA.internalGantt;
-  
-  let allTickets = [];
-  ['mktg', 'store', 'core', 'maint'].forEach(wId => {
-    const wSchedule = S[wId];
-    const msGroup = gData[wId] || {};
-    (wSchedule.milestones || []).forEach(ms => {
-      (msGroup[ms.id] || []).forEach(t => {
-        const item = normTicket(t);
-        item.workstreamId = wId;
-        item.workstreamName = wSchedule.name;
-        item.workstreamColor = wSchedule.color;
-        item.milestoneId = ms.id;
-        item.milestoneName = ms.name;
-        allTickets.push(item);
-      });
-    });
-  });
-
-  customActivities.forEach(a => {
-    const wSchedule = S[a.workstreamId] || { name: a.workstreamId, color: '8ECCC6' };
-    allTickets.push({
-      key: a.k,
-      title: a.t,
-      assignee: a.a,
-      status: a.s,
-      customEnv: a.env,
-      addedOn: a.d,
-      estimateDays: a.e,
-      url: '#',
-      workstreamId: a.workstreamId,
-      workstreamName: wSchedule.name,
-      workstreamColor: wSchedule.color,
-      milestoneId: a.milestoneId,
-      milestoneName: a.milestoneId,
-      isCustom: true,
-      id: a.id
-    });
-  });
-
-  let crTickets = allTickets.filter(t => changeRequestKeys.includes(t.key));
-  const seenKeys = new Set();
-  crTickets = crTickets.filter(t => {
-    if (seenKeys.has(t.key)) return false;
-    seenKeys.add(t.key);
-    return true;
-  });
-
+  const allCrTickets = buildResolvedCrTickets();
   updateCrBadgeCounts();
-  const crPill = document.getElementById('crTotalPill');
-  if (crPill) crPill.textContent = `${crTickets.length} tickets`;
 
+  const totalCount = allCrTickets.length;
+  const invoicedCount = allCrTickets.filter(t => t.invoiced).length;
+  const uninvoicedCount = totalCount - invoicedCount;
+  const totalDays = allCrTickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
+
+  // Update counts on filter buttons and header pill
+  const crPill = document.getElementById('crTotalPill');
+  if (crPill) crPill.textContent = `${totalCount} tickets`;
+  const cntAll = document.getElementById('crCountAll');
+  if (cntAll) cntAll.textContent = totalCount;
+  const cntUn = document.getElementById('crCountUninvoiced');
+  if (cntUn) cntUn.textContent = uninvoicedCount;
+  const cntIn = document.getElementById('crCountInvoiced');
+  if (cntIn) cntIn.textContent = invoicedCount;
+
+  // Filter by invoiced state
+  let filteredTickets = allCrTickets;
+  if (crCurrentFilter === 'uninvoiced') {
+    filteredTickets = filteredTickets.filter(t => !t.invoiced);
+  } else if (crCurrentFilter === 'invoiced') {
+    filteredTickets = filteredTickets.filter(t => t.invoiced);
+  }
+
+  // Filter by search text
   if (search) {
-    crTickets = crTickets.filter(t =>
+    filteredTickets = filteredTickets.filter(t =>
       t.key.toLowerCase().includes(search) ||
       t.title.toLowerCase().includes(search) ||
-      t.assignee.toLowerCase().includes(search) ||
-      t.workstreamName.toLowerCase().includes(search)
+      (t.whatItIs && t.whatItIs.toLowerCase().includes(search)) ||
+      (t.whyWeDidIt && t.whyWeDidIt.toLowerCase().includes(search)) ||
+      (t.assignee && t.assignee.toLowerCase().includes(search))
     );
   }
 
-  const totalDays = crTickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
-  const doneDays = crTickets.filter(t => (t.status || '').toLowerCase().includes('done')).reduce((acc, t) => acc + (t.estimateDays || 0), 0);
-  const mktgCount = crTickets.filter(t => t.workstreamId === 'mktg').length;
-  const storeCount = crTickets.filter(t => t.workstreamId === 'store').length;
-  const coreCount = crTickets.filter(t => t.workstreamId === 'core').length;
-
+  // Render KPI cards
   kpiContainer.innerHTML = `
     <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
       <div class="text-[11px] muted font-medium mb-1">Total Change Requests</div>
-      <div class="text-xl font-bold text-amber-400 font-mono">${crTickets.length} <span class="text-xs font-normal text-slate-400">tickets</span></div>
-      <div class="text-[10px] muted mt-1">Scope variations tracked</div>
+      <div class="text-xl font-bold text-amber-400 font-mono">${totalCount} <span class="text-xs font-normal text-slate-400">tickets</span></div>
+      <div class="text-[10px] muted mt-1">Confirmed scope variations</div>
     </div>
     <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
-      <div class="text-[11px] muted font-medium mb-1">Dev-Days Impact</div>
+      <div class="text-[11px] muted font-medium mb-1">Pending Invoicing</div>
+      <div class="text-xl font-bold text-amber-400 font-mono">${uninvoicedCount} <span class="text-xs font-normal text-slate-400">tickets</span></div>
+      <div class="text-[10px] text-amber-400/90 mt-1 font-semibold">Ready to bill client</div>
+    </div>
+    <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
+      <div class="text-[11px] muted font-medium mb-1">Invoiced to Client</div>
+      <div class="text-xl font-bold text-emerald-400 font-mono">${invoicedCount} <span class="text-xs font-normal text-slate-400">tickets</span></div>
+      <div class="text-[10px] text-emerald-400/90 mt-1 font-semibold">Billed & signed off</div>
+    </div>
+    <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
+      <div class="text-[11px] muted font-medium mb-1">Total Dev Impact</div>
       <div class="text-xl font-bold text-indigo-400 font-mono">${totalDays.toFixed(1)} <span class="text-xs font-normal text-slate-400">dev-days</span></div>
-      <div class="text-[10px] muted mt-1">${doneDays.toFixed(1)}d delivered · ${(totalDays - doneDays).toFixed(1)}d remaining</div>
-    </div>
-    <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
-      <div class="text-[11px] muted font-medium mb-1">Impacted Workstreams</div>
-      <div class="flex items-center gap-2 mt-1.5 text-xs font-semibold">
-        <span class="text-purple-400">Mktg: ${mktgCount}</span> · 
-        <span class="text-amber-400">Store: ${storeCount}</span> · 
-        <span class="text-teal-400">Core: ${coreCount}</span>
-      </div>
-      <div class="text-[10px] muted mt-1">Cross-team distribution</div>
-    </div>
-    <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
-      <div class="text-[11px] muted font-medium mb-1">Testing & QA Status</div>
-      <div class="text-sm font-bold text-emerald-400 mt-1">
-        ${crTickets.filter(t => (t.status || '').toLowerCase().includes('done') || (t.status || '').toLowerCase().includes('prod') || (t.status || '').toLowerCase().includes('qa')).length} / ${crTickets.length} in QA / Prod
-      </div>
-      <div class="text-[10px] muted mt-1">Client sign-off readiness</div>
+      <div class="text-[10px] muted mt-1">Commercial engineering effort</div>
     </div>
   `;
 
-  if (crTickets.length === 0) {
+  if (!filteredTickets.length) {
     container.innerHTML = `
       <div class="p-8 text-center text-xs muted space-y-2">
         <div class="text-3xl">📝</div>
-        <div class="font-bold text-sm text-[var(--tx)]">No Change Requests Tracked Yet</div>
-        <p class="max-w-md mx-auto">Hover over any ticket in the <strong>📋 Internal PM Gantt</strong> list or Gantt chart and click <strong>+ CR</strong> (or in the "Added On" column) to add it to this Change Requests tab.</p>
+        <div class="font-bold text-sm text-[var(--tx)]">No matching Change Requests</div>
+        <p class="max-w-md mx-auto">No tickets matched the current filter (${crCurrentFilter}) or search "${search}".</p>
       </div>
     `;
     return;
@@ -934,42 +1201,63 @@ function renderChangeRequestsView() {
       <table class="w-full text-left border-collapse text-xs">
         <thead>
           <tr class="muted border-b text-[10px] uppercase tracking-wider table-header-bg" style="border-color:var(--bd);background:var(--row)">
-            <th class="py-2.5 px-3 w-12 text-center">#</th>
-            <th class="py-2.5 px-3 w-28">Ticket Key</th>
-            <th class="py-2.5 px-3">Scope / Title</th>
-            <th class="py-2.5 px-3 w-36">Workstream</th>
-            <th class="py-2.5 px-3 w-28">Assignee</th>
-            <th class="py-2.5 px-3 w-28">Status</th>
-            <th class="py-2.5 px-3 w-28">Environment</th>
-            <th class="py-2.5 px-3 w-24">Added On</th>
-            <th class="py-2.5 px-3 w-20 text-right">Estimate</th>
-            <th class="py-2.5 px-3 w-16 text-center">Action</th>
+            <th class="py-2.5 px-3 w-10 text-center">#</th>
+            <th class="py-2.5 px-3 w-28">Linear Key</th>
+            <th class="py-2.5 px-3 w-16">Proj</th>
+            <th class="py-2.5 px-3 min-w-[280px]">Ticket Name & What It Is</th>
+            <th class="py-2.5 px-3 min-w-[280px]">Why We Did It (Commercial Rationale)</th>
+            <th class="py-2.5 px-3 w-32 text-center">Billing Status</th>
+            <th class="py-2.5 px-3 w-24">Assignee</th>
+            <th class="py-2.5 px-3 w-20 text-center">Status</th>
+            <th class="py-2.5 px-3 w-16 text-right">Est.</th>
+            <th class="py-2.5 px-3 w-12 text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          ${crTickets.map((t, idx) => `
+          ${filteredTickets.map((t, idx) => `
             <tr class="border-b transition-colors hover:bg-slate-800/40 cursor-default ticket-row" style="border-color:var(--bd)">
-              <td class="py-2.5 px-3 text-center font-mono text-[var(--mu)] text-[11px]">${idx + 1}</td>
-              <td class="py-2.5 px-3 font-mono font-bold whitespace-nowrap">
-                ${renderTicketKeyLink(t)}
+              <td class="py-3 px-3 text-center font-mono text-[var(--mu)] text-[11px]">${idx + 1}</td>
+              <td class="py-3 px-3 font-mono font-bold whitespace-nowrap">
+                <a href="${t.url}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20">
+                  <span>↗</span> ${t.key}
+                </a>
               </td>
-              <td class="py-2.5 px-3">
-                <span class="ticket-title font-medium text-[var(--tx)]">${t.title}</span>
-                <span class="ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">📝 CR</span>
-              </td>
-              <td class="py-2.5 px-3 whitespace-nowrap">
-                <span class="inline-flex items-center gap-1.5 font-medium">
-                  <span class="w-2 h-2 rounded-full" style="background:#${t.workstreamColor}"></span>
-                  <span class="truncate max-w-[120px] text-[var(--tx)]">${t.workstreamName}</span>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.project === 'NOM' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'bg-orange-500/20 text-orange-300 border border-orange-500/30'}">
+                  ${t.project}
                 </span>
-                <div class="text-[10px] muted font-mono truncate max-w-[130px]">${t.milestoneName}</div>
               </td>
-              <td class="py-2.5 px-3 muted whitespace-nowrap">${t.assignee}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${getStatusBadge(t.status)}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${getEnvironmentBadge(t.customEnv || t.status)}</td>
-              <td class="py-2.5 px-3 font-mono text-[11px] text-amber-400 font-bold whitespace-nowrap">${t.addedOn}</td>
-              <td class="py-2.5 px-3 font-mono text-right text-[var(--tx)] whitespace-nowrap">${t.estimateDays ? t.estimateDays.toFixed(1) + ' d' : '-'}</td>
-              <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <td class="py-3 px-3">
+                <div class="font-bold text-[var(--tx)] text-xs leading-snug">${t.title}</div>
+                <div class="text-[11px] muted mt-1 leading-snug">
+                  <span class="font-medium text-slate-400">What It Is:</span> ${t.whatItIs}
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                <div class="text-[11px] text-slate-300 leading-snug p-2 rounded-lg bg-slate-800/40 border border-slate-700/50">
+                  <span class="text-amber-400 font-semibold">Why:</span> ${t.whyWeDidIt}
+                </div>
+              </td>
+              <td class="py-3 px-3 text-center whitespace-nowrap">
+                ${t.invoiced ? `
+                  <button onclick="toggleCrInvoiced('${t.key}', event)"
+                          title="Click to toggle: currently Invoiced"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all shadow-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-emerald-500/30 cursor-pointer">
+                    <span>✅</span> Invoiced
+                  </button>
+                ` : `
+                  <button onclick="toggleCrInvoiced('${t.key}', event)"
+                          title="Click to toggle: currently Not Invoiced"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all shadow-sm bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border-amber-500/30 cursor-pointer">
+                    <span>⏳</span> Not Invoiced
+                  </button>
+                `}
+              </td>
+              <td class="py-3 px-3 muted whitespace-nowrap">${t.assignee || 'Dinh'}</td>
+              <td class="py-3 px-3 text-center whitespace-nowrap">${getStatusBadge(t.status || 'Done')}</td>
+              <td class="py-3 px-3 font-mono text-right text-[var(--tx)] whitespace-nowrap">${t.estimateDays ? t.estimateDays.toFixed(1) + 'd' : '1.0d'}</td>
+              <td class="py-3 px-3 text-center whitespace-nowrap">
                 <button onclick="toggleChangeRequest('${t.key}', event)" class="text-slate-400 hover:text-rose-400 font-bold text-xs p-1" title="Remove from Change Requests">✕</button>
               </td>
             </tr>
@@ -1155,7 +1443,15 @@ if (cur === 'gantt') {
   renderChangeRequestsView();
 } else {
   renderSvgChart();
-  renderRisksAndAttention();
+  const risksContainer = document.getElementById('risksSectionContainer');
+  if (risksContainer) {
+    if (cur === 'all') {
+      risksContainer.classList.remove('hidden');
+      renderRisksAndAttention();
+    } else {
+      risksContainer.classList.add('hidden');
+    }
+  }
   renderWorkstreamDetails();
 }
 }
