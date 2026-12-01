@@ -712,6 +712,7 @@ const INITIAL_CR_REGISTRY = [
   {
     project: 'NOM',
     key: 'NOM-708',
+    hoursSpent: 1,
     title: "Analytics: Fire 'email_verified' event in dataLayer on email verification completion",
     whatItIs: "Event trigger pushing verified email completions into Google Tag Manager / dataLayer.",
     whyWeDidIt: "Enables ad platforms (Google Ads, Meta Pixel) and Klaviyo to track verified sign-up conversions and trigger onboarding flows.",
@@ -722,13 +723,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 2 - Answers beyond the manuals',
     assignee: 'Dinh',
     status: 'Done',
-    estimateDays: 1.0,
     addedOn: '2026-11-20',
     url: 'https://linear.app/nomicore/issue/NOM-708'
   },
   {
     project: 'NOM',
     key: 'NOM-608',
+    hoursSpent: 5,
     title: "VIN decode: use the Vehicle Databases APIs on the client's plan (NHTSA first, then Advanced or Europe VIN Decode)",
     whatItIs: "Reconfiguration routing VIN lookups through APIs covered by the client's subscription plan.",
     whyWeDidIt: "Fixes production VIN decode failures while querying free NHTSA endpoints first to conserve paid client API credits.",
@@ -739,13 +740,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 2 - Answers beyond the manuals',
     assignee: 'Dinh',
     status: 'Done',
-    estimateDays: 1.5,
     addedOn: '2026-11-22',
     url: 'https://linear.app/nomicore/issue/NOM-608'
   },
   {
     project: 'NOM',
     key: 'NOM-711',
+    hoursSpent: 3,
     title: "Count auth rate limits per visitor IP, not per Vercel server IP, before the Meta campaign",
     whatItIs: "Network fix tracking authentication rate limits by visitor IP instead of shared Vercel proxy IPs.",
     whyWeDidIt: "Prevents legitimate users from receiving false 'Rate limit exceeded' errors during high-volume ad campaign traffic.",
@@ -756,13 +757,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 2 - Answers beyond the manuals',
     assignee: 'Dinh',
     status: 'Done',
-    estimateDays: 1.0,
     addedOn: '2026-11-25',
     url: 'https://linear.app/nomicore/issue/NOM-711'
   },
   {
     project: 'MSE',
     key: 'MSE-206',
+    hoursSpent: 1,
     title: "Add social links section to author page",
     whatItIs: "UI block displaying external social profile links (LinkedIn, X) on author pages.",
     whyWeDidIt: "Boosts author credibility and Google EEAT (Experience, Expertise, Authoritativeness) rankings for marketing articles.",
@@ -773,13 +774,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 3 - New page types & SEO',
     assignee: 'Kien',
     status: 'Done',
-    estimateDays: 1.0,
     addedOn: '2026-11-15',
     url: 'https://linear.app/nomicore/issue/MSE-206'
   },
   {
     project: 'MSE',
     key: 'MSE-250',
+    hoursSpent: 2,
     title: "Update primary registration CTA copy to 'Get Started Free'",
     whatItIs: "Button copy and micro-copy updates across storefront registration entry points.",
     whyWeDidIt: "Aligns landing page messaging with paid Meta ad creative to optimize conversion rates.",
@@ -790,13 +791,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 2 - Find and buy',
     assignee: 'Kien',
     status: 'Done',
-    estimateDays: 0.5,
     addedOn: '2026-11-18',
     url: 'https://linear.app/nomicore/issue/MSE-250'
   },
   {
     project: 'MSE',
     key: 'MSE-202',
+    hoursSpent: 2,
     title: "Pre-flight verification: Disable waitlist and enable open registration with 14-day free trial",
     whatItIs: "Configuration switch removing waitlist gating and enabling open 14-day trial sign-ups.",
     whyWeDidIt: "Transitions platform from closed testing to full commercial launch ahead of marketing campaigns.",
@@ -807,13 +808,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 2 - Find and buy',
     assignee: 'Kien',
     status: 'Done',
-    estimateDays: 1.0,
     addedOn: '2026-11-19',
     url: 'https://linear.app/nomicore/issue/MSE-202'
   },
   {
     project: 'MSE',
     key: 'MSE-110',
+    hoursSpent: 8,
     title: "Phase 2 Waitlist Rollout: Batch #1 (500 users) invite dispatch script & pre-flight verification",
     whatItIs: "Automated invite dispatch script and verification workflow for the initial 500-user waitlist cohort.",
     whyWeDidIt: "Validates email deliverability, platform load, and activation rates on a controlled sample before public rollout.",
@@ -824,13 +825,13 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 2 - Find and buy',
     assignee: 'Kien',
     status: 'Done',
-    estimateDays: 1.5,
     addedOn: '2026-11-20',
     url: 'https://linear.app/nomicore/issue/MSE-110'
   },
   {
     project: 'MSE',
     key: 'MSE-106',
+    hoursSpent: 2,
     title: "Cookiebot UI: Hide header logo & add 'Cookie Settings' footer link",
     whatItIs: "Front-end styling override removing third-party Cookiebot logos and adding a footer settings link.",
     whyWeDidIt: "Preserves white-label branding while maintaining strict GDPR and ePrivacy legal compliance.",
@@ -841,7 +842,6 @@ const INITIAL_CR_REGISTRY = [
     milestoneName: 'Release 1 - First go-live',
     assignee: 'Kien',
     status: 'Done',
-    estimateDays: 0.5,
     addedOn: '2026-11-12',
     url: 'https://linear.app/nomicore/issue/MSE-106'
   }
@@ -849,18 +849,35 @@ const INITIAL_CR_REGISTRY = [
 
 const DEFAULT_CR_KEYS = INITIAL_CR_REGISTRY.map(x => x.key);
 
-// Versioned storage key ensures fresh clean update to the 8 approved CRs
-let crStorageVersion = localStorage.getItem('emanual_cr_v4');
+// Versioned storage (v5): initializes exact 8 CRs with invoice hours and none invoiced yet
+let crStorageVersion = localStorage.getItem('emanual_cr_v5');
 let changeRequestKeys = JSON.parse(localStorage.getItem('emanual_change_requests') || 'null');
+let crInvoicedMap = JSON.parse(localStorage.getItem('emanual_cr_invoiced_map') || '{}');
+let crHoursMap = JSON.parse(localStorage.getItem('emanual_cr_hours_map') || '{}');
+
 if (!crStorageVersion || !changeRequestKeys) {
   changeRequestKeys = [...DEFAULT_CR_KEYS];
+  crInvoicedMap = {};
+  crHoursMap = {};
   localStorage.setItem('emanual_change_requests', JSON.stringify(changeRequestKeys));
-  localStorage.setItem('emanual_cr_v4', '4.0');
+  localStorage.setItem('emanual_cr_invoiced_map', JSON.stringify(crInvoicedMap));
+  localStorage.setItem('emanual_cr_hours_map', JSON.stringify(crHoursMap));
+  localStorage.setItem('emanual_cr_v5', '5.0');
 }
 
-// Invoiced status mapping: { [key: string]: boolean } - default is false (Not Invoiced)
-let crInvoicedMap = JSON.parse(localStorage.getItem('emanual_cr_invoiced_map') || '{}');
 let crCurrentFilter = 'all'; // 'all' | 'uninvoiced' | 'invoiced'
+
+function calcCrBilling(tickets) {
+  const devSum = tickets.reduce((acc, t) => acc + (Number(t.hoursSpent) || 0), 0);
+  const qaHours = devSum * 0.15;
+  const pmHours = (devSum + qaHours) * 0.15;
+  const totalHours = devSum + qaHours + pmHours;
+  return { devSum, qaHours, pmHours, totalHours };
+}
+
+function fmtHrs(n) {
+  return Number((Number(n) || 0).toFixed(2)).toString();
+}
 
 function isChangeRequest(key) {
   return changeRequestKeys.includes(key);
@@ -875,6 +892,15 @@ function toggleCrInvoiced(key, e) {
   crInvoicedMap[key] = !crInvoicedMap[key];
   localStorage.setItem('emanual_cr_invoiced_map', JSON.stringify(crInvoicedMap));
   renderChangeRequestsView();
+}
+
+function updateCrHours(key, val) {
+  const num = parseFloat(val);
+  if (!isNaN(num) && num >= 0) {
+    crHoursMap[key] = num;
+    localStorage.setItem('emanual_cr_hours_map', JSON.stringify(crHoursMap));
+    renderChangeRequestsView();
+  }
 }
 
 function setCrInvoicedFilter(filter) {
@@ -950,8 +976,7 @@ function updateCrBadgeCounts() {
 function buildResolvedCrTickets() {
   const S = APP_DATA?.schedules || {};
   const gData = APP_DATA?.internalGantt || {};
-  
-  // 1. Gather all Gantt tickets
+
   let allTickets = [];
   ['mktg', 'store', 'core', 'maint'].forEach(wId => {
     const wSchedule = S[wId] || {};
@@ -994,18 +1019,22 @@ function buildResolvedCrTickets() {
 
   const crTickets = [];
   changeRequestKeys.forEach(key => {
+    const hasCustomHrs = Object.prototype.hasOwnProperty.call(crHoursMap, key);
     if (registryMap.has(key)) {
       const reg = registryMap.get(key);
       crTickets.push({
         ...reg,
+        hoursSpent: hasCustomHrs ? Number(crHoursMap[key]) : reg.hoursSpent,
         invoiced: isCrInvoiced(key)
       });
     } else {
       const found = allTickets.find(t => t.key === key);
       if (found) {
+        const defaultHrs = found.estimateDays ? Number((found.estimateDays * 8).toFixed(1)) : 0;
         crTickets.push({
           project: key.startsWith('NOM') ? 'NOM' : (key.startsWith('MSE') ? 'MSE' : 'OTHER'),
           key: found.key,
+          hoursSpent: hasCustomHrs ? Number(crHoursMap[key]) : defaultHrs,
           title: found.title,
           whatItIs: found.title,
           whyWeDidIt: "Requested scope change / addition during implementation",
@@ -1016,8 +1045,7 @@ function buildResolvedCrTickets() {
           milestoneName: found.milestoneName,
           assignee: found.assignee,
           status: found.status,
-          estimateDays: found.estimateDays || 1.0,
-          addedOn: found.addedOn || '2026-11-30',
+          addedOn: found.addedOn || '2026-12-01',
           url: found.url && found.url !== '#' ? found.url : `https://linear.app/nomicore/issue/${found.key}`,
           invoiced: isCrInvoiced(key)
         });
@@ -1025,6 +1053,7 @@ function buildResolvedCrTickets() {
         crTickets.push({
           project: key.startsWith('NOM') ? 'NOM' : (key.startsWith('MSE') ? 'MSE' : 'OTHER'),
           key: key,
+          hoursSpent: hasCustomHrs ? Number(crHoursMap[key]) : 0,
           title: key,
           whatItIs: "Directly added Change Request",
           whyWeDidIt: "Scope addition tracked for billing",
@@ -1035,8 +1064,7 @@ function buildResolvedCrTickets() {
           milestoneName: 'Change Requests',
           assignee: 'Unassigned',
           status: 'Done',
-          estimateDays: 1.0,
-          addedOn: '2026-11-30',
+          addedOn: '2026-12-01',
           url: `https://linear.app/nomicore/issue/${key}`,
           invoiced: isCrInvoiced(key)
         });
@@ -1051,25 +1079,27 @@ function copyCrSummary() {
   const crTickets = buildResolvedCrTickets();
   if (!crTickets.length) return;
 
-  const totalDays = crTickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
+  const billing = calcCrBilling(crTickets);
   const invoicedCount = crTickets.filter(t => t.invoiced).length;
   const uninvoicedCount = crTickets.length - invoicedCount;
 
-  let text = `*Change Requests Register (${crTickets.length} tickets, ${totalDays.toFixed(1)} dev-days)*
+  let text = `*Change Requests Invoice Summary (${crTickets.length} tickets)*
 `;
-  text += `Billing Summary: ${uninvoicedCount} Pending Invoicing, ${invoicedCount} Invoiced
+  text += `Dev team sum: ${fmtHrs(billing.devSum)}h | QA 15%: ${fmtHrs(billing.qaHours)}h | PM 15%: ${fmtHrs(billing.pmHours)}h | Total: ${fmtHrs(billing.totalHours)}h
+`;
+  text += `Billing Status: ${uninvoicedCount} Not Invoiced, ${invoicedCount} Invoiced
 
 `;
 
   crTickets.forEach((t, i) => {
-    const invStr = t.invoiced ? '✅ Invoiced' : '⏳ Pending Invoicing (Not Invoiced)';
-    text += `${i+1}. [${t.project}] ${t.key}: ${t.title}
+    const invStr = t.invoiced ? '✅ Invoiced' : '⏳ Not Invoiced';
+    text += `${i+1}. [${t.project}] ${t.key} (${fmtHrs(t.hoursSpent)}h): ${t.title}
 `;
     text += `   • What It Is: ${t.whatItIs}
 `;
     text += `   • Why We Did It: ${t.whyWeDidIt}
 `;
-    text += `   • Billing: ${invStr} · Status: ${t.status} · Assignee: ${t.assignee} · Est: ${(t.estimateDays||1).toFixed(1)}d
+    text += `   • Billing: ${invStr}
 
 `;
   });
@@ -1091,26 +1121,30 @@ function exportChangeRequestsXLSX() {
     return;
   }
   const crTickets = buildResolvedCrTickets();
+  const billing = calcCrBilling(crTickets);
+
   const dataRows = [
-    ['#', 'Project', 'Linear Key', 'Ticket Name', 'What It Is', 'Why We Did It', 'Invoiced?', 'Status', 'Assignee', 'Workstream', 'Milestone', 'Estimate (days)', 'Linear URL']
+    ['Project', 'Linear Key', 'Hours spent', 'Ticket Name', 'What It Is', 'Why We Did It', 'Invoiced?', 'Status', 'Assignee', 'Linear URL']
   ];
-  crTickets.forEach((t, idx) => {
+  crTickets.forEach(t => {
     dataRows.push([
-      idx + 1,
       t.project,
       t.key,
+      Number(t.hoursSpent) || 0,
       t.title,
       t.whatItIs,
       t.whyWeDidIt,
-      t.invoiced ? 'Yes (Invoiced)' : 'No (Pending)',
+      t.invoiced ? 'Invoiced' : 'Not Invoiced',
       t.status,
       t.assignee,
-      t.workstreamName,
-      t.milestoneName,
-      t.estimateDays || 1.0,
       t.url
     ]);
   });
+
+  dataRows.push(['', 'Dev team sum', Number(billing.devSum.toFixed(2)), '', '', '', '', '', '', '']);
+  dataRows.push(['', 'QA 15%', Number(billing.qaHours.toFixed(2)), '', '', '', '', '', '', '']);
+  dataRows.push(['', 'PM 15%', Number(billing.pmHours.toFixed(2)), '', '', '', '', '', '', '']);
+  dataRows.push(['', 'Total', Number(billing.totalHours.toFixed(2)), '', '', '', '', '', '', '']);
 
   const ws = XLSX.utils.aoa_to_sheet(dataRows);
   const wb = XLSX.utils.book_new();
@@ -1126,23 +1160,25 @@ function renderChangeRequestsView() {
 
   const allCrTickets = buildResolvedCrTickets();
   updateCrBadgeCounts();
+  updateFilterButtonsUI();
 
   const totalCount = allCrTickets.length;
-  const invoicedCount = allCrTickets.filter(t => t.invoiced).length;
-  const uninvoicedCount = totalCount - invoicedCount;
-  const totalDays = allCrTickets.reduce((acc, t) => acc + (t.estimateDays || 0), 0);
+  const invoicedTickets = allCrTickets.filter(t => t.invoiced);
+  const uninvoicedTickets = allCrTickets.filter(t => !t.invoiced);
 
-  // Update counts on filter buttons and header pill
+  const allBilling = calcCrBilling(allCrTickets);
+  const uninvoicedBilling = calcCrBilling(uninvoicedTickets);
+  const invoicedBilling = calcCrBilling(invoicedTickets);
+
   const crPill = document.getElementById('crTotalPill');
-  if (crPill) crPill.textContent = `${totalCount} tickets`;
+  if (crPill) crPill.textContent = `${totalCount} tickets · ${fmtHrs(allBilling.totalHours)}h`;
   const cntAll = document.getElementById('crCountAll');
   if (cntAll) cntAll.textContent = totalCount;
   const cntUn = document.getElementById('crCountUninvoiced');
-  if (cntUn) cntUn.textContent = uninvoicedCount;
+  if (cntUn) cntUn.textContent = uninvoicedTickets.length;
   const cntIn = document.getElementById('crCountInvoiced');
-  if (cntIn) cntIn.textContent = invoicedCount;
+  if (cntIn) cntIn.textContent = invoicedTickets.length;
 
-  // Filter by invoiced state
   let filteredTickets = allCrTickets;
   if (crCurrentFilter === 'uninvoiced') {
     filteredTickets = filteredTickets.filter(t => !t.invoiced);
@@ -1150,7 +1186,6 @@ function renderChangeRequestsView() {
     filteredTickets = filteredTickets.filter(t => t.invoiced);
   }
 
-  // Filter by search text
   if (search) {
     filteredTickets = filteredTickets.filter(t =>
       t.key.toLowerCase().includes(search) ||
@@ -1161,27 +1196,28 @@ function renderChangeRequestsView() {
     );
   }
 
-  // Render KPI cards
+  const shownBilling = calcCrBilling(filteredTickets);
+
   kpiContainer.innerHTML = `
     <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
-      <div class="text-[11px] muted font-medium mb-1">Total Change Requests</div>
-      <div class="text-xl font-bold text-amber-400 font-mono">${totalCount} <span class="text-xs font-normal text-slate-400">tickets</span></div>
-      <div class="text-[10px] muted mt-1">Confirmed scope variations</div>
+      <div class="text-[11px] muted font-medium mb-1">Total Billable (incl. QA + PM)</div>
+      <div class="text-xl font-bold text-indigo-400 font-mono">${fmtHrs(allBilling.totalHours)} <span class="text-xs font-normal muted">hrs</span></div>
+      <div class="text-[10px] muted mt-1 font-mono">Dev ${fmtHrs(allBilling.devSum)}h · QA ${fmtHrs(allBilling.qaHours)}h · PM ${fmtHrs(allBilling.pmHours)}h</div>
     </div>
     <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
       <div class="text-[11px] muted font-medium mb-1">Pending Invoicing</div>
-      <div class="text-xl font-bold text-amber-400 font-mono">${uninvoicedCount} <span class="text-xs font-normal text-slate-400">tickets</span></div>
-      <div class="text-[10px] text-amber-400/90 mt-1 font-semibold">Ready to bill client</div>
+      <div class="text-xl font-bold text-amber-400 font-mono">${fmtHrs(uninvoicedBilling.totalHours)} <span class="text-xs font-normal muted">hrs</span> <span class="text-xs font-normal muted">(${uninvoicedTickets.length})</span></div>
+      <div class="text-[10px] text-amber-400/90 mt-1 font-semibold">Dev ${fmtHrs(uninvoicedBilling.devSum)}h · Not invoiced yet</div>
     </div>
     <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
       <div class="text-[11px] muted font-medium mb-1">Invoiced to Client</div>
-      <div class="text-xl font-bold text-emerald-400 font-mono">${invoicedCount} <span class="text-xs font-normal text-slate-400">tickets</span></div>
-      <div class="text-[10px] text-emerald-400/90 mt-1 font-semibold">Billed & signed off</div>
+      <div class="text-xl font-bold text-emerald-400 font-mono">${fmtHrs(invoicedBilling.totalHours)} <span class="text-xs font-normal muted">hrs</span> <span class="text-xs font-normal muted">(${invoicedTickets.length})</span></div>
+      <div class="text-[10px] text-emerald-400/90 mt-1 font-semibold">Dev ${fmtHrs(invoicedBilling.devSum)}h · Billed</div>
     </div>
     <div class="card rounded-xl p-3 border shadow-sm" style="border-color:var(--bd)">
-      <div class="text-[11px] muted font-medium mb-1">Total Dev Impact</div>
-      <div class="text-xl font-bold text-indigo-400 font-mono">${totalDays.toFixed(1)} <span class="text-xs font-normal text-slate-400">dev-days</span></div>
-      <div class="text-[10px] muted mt-1">Commercial engineering effort</div>
+      <div class="text-[11px] muted font-medium mb-1">Dev Team Sum</div>
+      <div class="text-xl font-bold text-[var(--tx)] font-mono">${fmtHrs(allBilling.devSum)} <span class="text-xs font-normal muted">hrs</span></div>
+      <div class="text-[10px] muted mt-1">${totalCount} confirmed CR tickets</div>
     </div>
   `;
 
@@ -1190,7 +1226,7 @@ function renderChangeRequestsView() {
       <div class="p-8 text-center text-xs muted space-y-2">
         <div class="text-3xl">📝</div>
         <div class="font-bold text-sm text-[var(--tx)]">No matching Change Requests</div>
-        <p class="max-w-md mx-auto">No tickets matched the current filter (${crCurrentFilter}) or search "${search}".</p>
+        <p class="max-w-md mx-auto">No tickets matched the current filter (${crCurrentFilter})${search ? ` or search "${search}"` : ''}.</p>
       </div>
     `;
     return;
@@ -1202,67 +1238,101 @@ function renderChangeRequestsView() {
         <thead>
           <tr class="muted border-b text-[10px] uppercase tracking-wider table-header-bg" style="border-color:var(--bd);background:var(--row)">
             <th class="py-2.5 px-3 w-10 text-center">#</th>
-            <th class="py-2.5 px-3 w-28">Linear Key</th>
             <th class="py-2.5 px-3 w-16">Proj</th>
-            <th class="py-2.5 px-3 min-w-[280px]">Ticket Name & What It Is</th>
-            <th class="py-2.5 px-3 min-w-[280px]">Why We Did It (Commercial Rationale)</th>
+            <th class="py-2.5 px-3 w-28">Linear Key</th>
+            <th class="py-2.5 px-3 w-24 text-right">Hours Spent</th>
+            <th class="py-2.5 px-3 min-w-[270px]">Ticket Name & What It Is</th>
+            <th class="py-2.5 px-3 min-w-[270px]">Why We Did It (Commercial Rationale)</th>
             <th class="py-2.5 px-3 w-32 text-center">Billing Status</th>
-            <th class="py-2.5 px-3 w-24">Assignee</th>
+            <th class="py-2.5 px-3 w-20">Assignee</th>
             <th class="py-2.5 px-3 w-20 text-center">Status</th>
-            <th class="py-2.5 px-3 w-16 text-right">Est.</th>
-            <th class="py-2.5 px-3 w-12 text-center">Action</th>
+            <th class="py-2.5 px-3 w-10 text-center"></th>
           </tr>
         </thead>
         <tbody>
           ${filteredTickets.map((t, idx) => `
-            <tr class="border-b transition-colors hover:bg-slate-800/40 cursor-default ticket-row" style="border-color:var(--bd)">
+            <tr class="border-b transition-colors hover:bg-slate-800/30 cursor-default ticket-row" style="border-color:var(--bd)">
               <td class="py-3 px-3 text-center font-mono text-[var(--mu)] text-[11px]">${idx + 1}</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.project === 'NOM' ? 'bg-cyan-500/20 text-cyan-500 border border-cyan-500/30' : 'bg-orange-500/20 text-orange-500 border border-orange-500/30'}">
+                  ${t.project}
+                </span>
+              </td>
               <td class="py-3 px-3 font-mono font-bold whitespace-nowrap">
                 <a href="${t.url}" target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20">
                   <span>↗</span> ${t.key}
                 </a>
               </td>
-              <td class="py-3 px-3 whitespace-nowrap">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.project === 'NOM' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'bg-orange-500/20 text-orange-300 border border-orange-500/30'}">
-                  ${t.project}
-                </span>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <input type="number" step="0.5" min="0" value="${fmtHrs(t.hoursSpent)}"
+                         onchange="updateCrHours('${t.key}', this.value)"
+                         title="Edit hours spent"
+                         class="ctl w-16 px-1.5 py-0.5 rounded text-right font-mono font-bold text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                  <span class="text-[10px] muted font-mono">h</span>
+                </div>
               </td>
               <td class="py-3 px-3">
                 <div class="font-bold text-[var(--tx)] text-xs leading-snug">${t.title}</div>
                 <div class="text-[11px] muted mt-1 leading-snug">
-                  <span class="font-medium text-slate-400">What It Is:</span> ${t.whatItIs}
+                  <span class="font-semibold text-[var(--tx)] opacity-75">What It Is:</span> ${t.whatItIs}
                 </div>
               </td>
               <td class="py-3 px-3">
-                <div class="text-[11px] text-slate-300 leading-snug p-2 rounded-lg bg-slate-800/40 border border-slate-700/50">
-                  <span class="text-amber-400 font-semibold">Why:</span> ${t.whyWeDidIt}
+                <div class="sub text-[11px] text-[var(--tx)] leading-snug p-2 rounded-lg">
+                  <span class="text-amber-500 font-semibold">Why:</span> ${t.whyWeDidIt}
                 </div>
               </td>
               <td class="py-3 px-3 text-center whitespace-nowrap">
                 ${t.invoiced ? `
                   <button onclick="toggleCrInvoiced('${t.key}', event)"
                           title="Click to toggle: currently Invoiced"
-                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all shadow-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-emerald-500/30 cursor-pointer">
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all shadow-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-500 border-emerald-500/30 cursor-pointer">
                     <span>✅</span> Invoiced
                   </button>
                 ` : `
                   <button onclick="toggleCrInvoiced('${t.key}', event)"
-                          title="Click to toggle: currently Not Invoiced"
-                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all shadow-sm bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border-amber-500/30 cursor-pointer">
+                          title="Click to mark as Invoiced"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all shadow-sm bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border-amber-500/30 cursor-pointer">
                     <span>⏳</span> Not Invoiced
                   </button>
                 `}
               </td>
               <td class="py-3 px-3 muted whitespace-nowrap">${t.assignee || 'Dinh'}</td>
               <td class="py-3 px-3 text-center whitespace-nowrap">${getStatusBadge(t.status || 'Done')}</td>
-              <td class="py-3 px-3 font-mono text-right text-[var(--tx)] whitespace-nowrap">${t.estimateDays ? t.estimateDays.toFixed(1) + 'd' : '1.0d'}</td>
               <td class="py-3 px-3 text-center whitespace-nowrap">
                 <button onclick="toggleChangeRequest('${t.key}', event)" class="text-slate-400 hover:text-rose-400 font-bold text-xs p-1" title="Remove from Change Requests">✕</button>
               </td>
             </tr>
           `).join('')}
         </tbody>
+        <tfoot style="background:var(--row)">
+          <tr class="border-t font-semibold text-xs" style="border-color:var(--bd)">
+            <td colspan="3" class="py-2 px-3 text-right muted">Dev team sum</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-[var(--tx)]">${fmtHrs(shownBilling.devSum)} h</td>
+            <td colspan="6" class="py-2 px-3 text-[11px] muted">Sum of development hours (${filteredTickets.length} tickets shown)</td>
+          </tr>
+          <tr class="border-t text-xs" style="border-color:var(--bd)">
+            <td colspan="3" class="py-2 px-3 text-right muted">QA 15%</td>
+            <td class="py-2 px-3 text-right font-mono font-semibold text-[var(--tx)]">${fmtHrs(shownBilling.qaHours)} h</td>
+            <td colspan="6" class="py-2 px-3 text-[11px] muted">15% of Dev team sum</td>
+          </tr>
+          <tr class="border-t text-xs" style="border-color:var(--bd)">
+            <td colspan="3" class="py-2 px-3 text-right muted">PM 15%</td>
+            <td class="py-2 px-3 text-right font-mono font-semibold text-[var(--tx)]">${fmtHrs(shownBilling.pmHours)} h</td>
+            <td colspan="6" class="py-2 px-3 text-[11px] muted">15% of (Dev + QA)</td>
+          </tr>
+          <tr class="border-t-2 font-bold text-sm" style="border-color:var(--bd)">
+            <td colspan="3" class="py-2.5 px-3 text-right text-[var(--tx)]">Total:</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-indigo-400">${fmtHrs(shownBilling.totalHours)} h</td>
+            <td colspan="6" class="py-2.5 px-3 text-[11px] text-amber-500 font-semibold">
+              ${filteredTickets.filter(t => !t.invoiced).length === filteredTickets.length
+                ? 'All shown CRs pending invoicing'
+                : `${filteredTickets.filter(t => !t.invoiced).length} pending · ${filteredTickets.filter(t => t.invoiced).length} invoiced`}
+            </td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   `;
