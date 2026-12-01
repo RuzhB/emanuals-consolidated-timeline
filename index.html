@@ -1833,7 +1833,7 @@ function renderTicketKeyLink(t) {
   if (isGate) {
     return `<span class="font-mono font-bold text-purple-400 select-none flex items-center gap-1" title="Milestone Activity / Gate (Internal)">${t.key}</span>`;
   }
-  return `${renderTicketKeyLink(t)}`;
+  return `<a href="${t.url}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 hover:underline font-mono font-bold">${t.key}</a>`;
 }
 
 function renderInternalGantt() {
