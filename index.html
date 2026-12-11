@@ -148,12 +148,15 @@ html.light .gantt-scroll { background-color: #ffffff !important; }
   <!-- PAGE 1: CONSOLIDATED TIMELINE (Clean, zero clutter, working bars derived from Ticket Gantt) -->
   <div id="viewTimeline" class="mt-4">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3 text-xs muted">
-      <div class="flex flex-wrap items-center gap-3.5">
+      <div class="flex flex-wrap items-center gap-3">
         <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded" style="background:#8ECCC6"></i> Core App</span>
         <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded" style="background:#F8CDA0"></i> Storefront</span>
         <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded" style="background:#B4A7D6"></i> Marketing</span>
         <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-emerald-400"></i> Progress</span>
-        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-slate-700"></i> Holidays 25.12–03.01</span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-slate-700"></i> Holidays</span>
+        <span class="flex items-center gap-1 text-emerald-400 font-mono text-[11px]"><i class="w-2 h-2 rotate-45 inline-block bg-emerald-400"></i> 50% Paid</span>
+        <span class="flex items-center gap-1 text-sky-400 font-mono text-[11px]"><i class="w-3 h-1 rounded inline-block bg-sky-400"></i> Sushant UAT</span>
+        <span class="flex items-center gap-1 text-yellow-400 font-mono text-[11px]"><i class="w-2 h-2 rotate-45 inline-block bg-yellow-400"></i> Final 50%</span>
         <span id="legendClientOverlay" class="hidden flex items-center gap-1.5 text-amber-400 font-semibold">
           <i class="w-3.5 h-2.5 rounded-sm border border-dashed border-amber-400" style="background:rgba(245,158,11,0.2)"></i> Client-Shared (10.12)
         </span>
@@ -175,6 +178,18 @@ html.light .gantt-scroll { background-color: #ffffff !important; }
     <div class="mt-2 flex items-center justify-between text-[11px] muted px-1">
       <span>Working bars are computed directly from the <strong>Ticket Gantt</strong> schedule (click any milestone to drill into its tickets).</span>
       <span id="overviewSummaryStats" class="font-mono"></span>
+    </div>
+
+    <!-- Collapsible Milestone Lifecycle, Payments (50%/50%) & Sushant UAT Dates -->
+    <div id="milestoneDatesSection" class="card rounded-xl overflow-hidden border mt-4" style="border-color:var(--bd)">
+      <div class="sub px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" onclick="toggleMilestoneTrackerPanel()">
+        <div class="flex items-center gap-2">
+          <span id="trackerFoldArrow" class="text-xs text-indigo-400 font-mono">▼</span>
+          <span class="font-bold text-xs text-[var(--tx)]">Milestone Dates: Start · Payments (50% / 50%) · Sushant Testing</span>
+        </div>
+        <div id="trackerSummaryCounts" class="flex items-center gap-2.5 text-[11px] font-mono muted"></div>
+      </div>
+      <div id="milestoneDatesTableWrap" class="overflow-x-auto"></div>
     </div>
   </div>
 
@@ -363,6 +378,44 @@ let customOrderMap = {};
 let customEstimateMap = {};
 let foldedMilestones = {};
 let customActivities = [];
+let trackerPanelFolded = localStorage.getItem('emanual_tracker_folded') === '1';
+
+const DEFAULT_MILESTONE_TRACKING = {
+  core_R1:  { startDate: '2026-10-12', pay50Upfront: '', uatStart: '2026-11-18', uatEnd: '', pay50Final: '' },
+  core_R2:  { startDate: '2026-11-09', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' },
+  core_R3:  { startDate: '2026-11-30', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' },
+  store_R1: { startDate: '2026-10-05', pay50Upfront: '', uatStart: '2026-11-20', uatEnd: '', pay50Final: '' },
+  store_R2: { startDate: '2026-11-09', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' },
+  mktg_R1:  { startDate: '2026-10-26', pay50Upfront: '', uatStart: '2026-12-01', uatEnd: '', pay50Final: '' },
+  mktg_R2:  { startDate: '2026-12-01', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' }
+};
+let milestoneTracking = {};
+try {
+  const savedTrk = JSON.parse(localStorage.getItem('emanual_milestone_tracking_v1') || 'null');
+  milestoneTracking = savedTrk || JSON.parse(JSON.stringify(DEFAULT_MILESTONE_TRACKING));
+} catch(e) {
+  milestoneTracking = JSON.parse(JSON.stringify(DEFAULT_MILESTONE_TRACKING));
+}
+
+function getMilestoneTracking(msKey) {
+  const base = DEFAULT_MILESTONE_TRACKING[msKey] || { startDate: '', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' };
+  return { ...base, ...(milestoneTracking[msKey] || {}) };
+}
+
+function updateMilestoneDate(msKey, field, val) {
+  const curRow = getMilestoneTracking(msKey);
+  curRow[field] = val || '';
+  milestoneTracking[msKey] = curRow;
+  localStorage.setItem('emanual_milestone_tracking_v1', JSON.stringify(milestoneTracking));
+  renderSvgChart();
+  renderMilestoneDatesTable();
+}
+
+function toggleMilestoneTrackerPanel() {
+  trackerPanelFolded = !trackerPanelFolded;
+  localStorage.setItem('emanual_tracker_folded', trackerPanelFolded ? '1' : '0');
+  renderMilestoneDatesTable();
+}
 
 try { customOrderMap = JSON.parse(localStorage.getItem('emanual_gantt_order') || '{}'); } catch(e) {}
 try { customEstimateMap = JSON.parse(localStorage.getItem('emanual_est_overrides') || '{}'); } catch(e) {}
@@ -954,6 +1007,7 @@ function render() {
     renderChangeRequestsView();
   } else {
     renderSvgChart();
+    renderMilestoneDatesTable();
   }
 }
 
@@ -1114,6 +1168,38 @@ function renderSvgChart() {
       h += `<text x="${xEnd + 5}" y="${realY + 13}" fill="${m.signedOff ? '#34d399' : '#ef4444'}" font-size="9" font-weight="bold" font-family="monospace">${m.signedOff ? '✓ ' : ''}${fmtShort(m.workEnd)} · ${m.progressPct}%</text>`;
     }
 
+    // Milestone Lifecycle Pins: Start, Upfront 50%, Sushant Testing (UAT), Final 50%
+    const trk = getMilestoneTracking(m.msKey);
+    const midY = realY + realH / 2;
+
+    if (trk.startDate) {
+      const sx = dateToX(trk.startDate, false);
+      h += `<polygon class="bar" data-tip="${escapeAttr(`▶ Milestone Start · ${m.name}: ${fmtShort(trk.startDate)}`)}" points="${sx},${realY - 1} ${sx + 6},${realY + 3} ${sx},${realY + 7}" fill="#818cf8" stroke="#0f172a" stroke-width="0.6"/>`;
+    }
+    if (trk.uatStart && trk.uatEnd) {
+      const ux1 = dateToX(trk.uatStart, false);
+      const ux2 = dateToX(trk.uatEnd, true);
+      const uw = Math.max(6, ux2 - ux1);
+      const uDays = Math.max(1, diffDays(parseIso(trk.uatEnd), parseIso(trk.uatStart)) + 1);
+      h += `<rect class="bar" data-tip="${escapeAttr(`🧪 Sushant Testing · ${m.name}: ${fmtShort(trk.uatStart)} → ${fmtShort(trk.uatEnd)} (${uDays}d)`)}" x="${ux1}" y="${realY + realH - 3}" width="${uw}" height="5" rx="2.5" fill="#38bdf8" stroke="#0284c7" stroke-width="0.8"/>`;
+      h += `<circle cx="${ux1}" cy="${realY + realH - 0.5}" r="2.5" fill="#38bdf8"/>`;
+      h += `<circle cx="${ux1 + uw}" cy="${realY + realH - 0.5}" r="2.5" fill="#38bdf8"/>`;
+    } else if (trk.uatStart) {
+      const ux1 = dateToX(trk.uatStart, false);
+      const uLineEnd = Math.max(ux1 + 6, liveNowX);
+      const uElapsed = Math.max(1, diffDays(model.todayD, parseIso(trk.uatStart)) + 1);
+      h += `<line x1="${ux1}" y1="${realY + realH - 0.5}" x2="${uLineEnd}" y2="${realY + realH - 0.5}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2"/>`;
+      h += `<polygon class="bar" data-tip="${escapeAttr(`🧪 Sushant Testing Started · ${m.name}: ${fmtShort(trk.uatStart)} (${uElapsed}d ongoing)`)}" points="${ux1},${realY + realH - 5} ${ux1 + 4.5},${realY + realH - 0.5} ${ux1},${realY + realH + 4} ${ux1 - 4.5},${realY + realH - 0.5}" fill="#38bdf8" stroke="#0f172a" stroke-width="0.8"/>`;
+    }
+    if (trk.pay50Upfront) {
+      const px = dateToX(trk.pay50Upfront, false);
+      h += `<polygon class="bar" data-tip="${escapeAttr(`💰 Upfront 50% Payment Received · ${m.name}: ${fmtShort(trk.pay50Upfront)}`)}" points="${px},${midY - 5.5} ${px + 5.5},${midY} ${px},${midY + 5.5} ${px - 5.5},${midY}" fill="#10b981" stroke="#0f172a" stroke-width="1"/>`;
+    }
+    if (trk.pay50Final) {
+      const fx = dateToX(trk.pay50Final, false);
+      h += `<polygon class="bar" data-tip="${escapeAttr(`💰 Final 50% Payment Received · ${m.name}: ${fmtShort(trk.pay50Final)}`)}" points="${fx},${midY - 5.5} ${fx + 5.5},${midY} ${fx},${midY + 5.5} ${fx - 5.5},${midY}" fill="#eab308" stroke="#0f172a" stroke-width="1"/>`;
+    }
+
     y += barRowH;
   });
 
@@ -1135,6 +1221,76 @@ function renderSvgChart() {
     b.onmousemove = e => moveRichTip(e);
     b.onmouseleave = () => { tip.style.opacity = '0'; };
   });
+}
+
+function renderMilestoneDatesTable() {
+  const wrap = document.getElementById('milestoneDatesTableWrap');
+  const arrow = document.getElementById('trackerFoldArrow');
+  const summaryEl = document.getElementById('trackerSummaryCounts');
+  const model = computeGanttModel();
+  if (!wrap || !model) return;
+
+  if (arrow) arrow.textContent = trackerPanelFolded ? '▶' : '▼';
+  wrap.classList.toggle('hidden', trackerPanelFolded);
+
+  const items = [];
+  ['core', 'store', 'mktg'].forEach(wId => {
+    const w = model.workstreams[wId];
+    if (!w) return;
+    w.milestones.forEach(m => items.push({ w, m, trk: getMilestoneTracking(m.msKey) }));
+  });
+
+  const cUp = items.filter(x => x.trk.pay50Upfront).length;
+  const cUat = items.filter(x => x.trk.uatStart).length;
+  const cFin = items.filter(x => x.trk.pay50Final).length;
+  if (summaryEl) {
+    summaryEl.innerHTML = `<span class="text-emerald-400">Upfront 50%: ${cUp}/${items.length}</span> · <span class="text-sky-400">Sushant UAT: ${cUat}/${items.length}</span> · <span class="text-yellow-400">Final 50%: ${cFin}/${items.length}</span>`;
+  }
+
+  if (trackerPanelFolded) return;
+
+  const dateInput = (msKey, field, val, accentCls) =>
+    `<input type="date" value="${escapeAttr(val || '')}" onchange="updateMilestoneDate('${msKey}','${field}',this.value)" class="ctl px-2 py-1 rounded text-[11px] font-mono w-[124px] focus:outline-none focus:ring-1 focus:ring-indigo-500 ${val ? accentCls : 'muted'}">`;
+
+  wrap.innerHTML = `
+    <table class="w-full text-left border-collapse text-xs">
+      <thead>
+        <tr class="muted border-b text-[10px] uppercase tracking-wider table-header-bg" style="border-color:var(--bd)">
+          <th class="py-2 px-3.5">Milestone</th>
+          <th class="py-2 px-2.5">▶ Milestone Start</th>
+          <th class="py-2 px-2.5 text-emerald-400">💰 Upfront 50%</th>
+          <th class="py-2 px-2.5 text-sky-400">🧪 Sushant Start</th>
+          <th class="py-2 px-2.5 text-sky-400">🏁 Sushant Finish</th>
+          <th class="py-2 px-2.5 text-yellow-400">💰 Final 50%</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(({ w, m, trk }) => {
+          let uatDur = '';
+          if (trk.uatStart && trk.uatEnd) {
+            const d = diffDays(parseIso(trk.uatEnd), parseIso(trk.uatStart)) + 1;
+            if (d >= 0) uatDur = `<span class="ml-1.5 text-[10px] font-mono text-sky-400">${d}d</span>`;
+          } else if (trk.uatStart) {
+            const d = Math.max(1, diffDays(model.todayD, parseIso(trk.uatStart)) + 1);
+            uatDur = `<span class="ml-1.5 text-[10px] font-mono text-sky-400/80">${d}d…</span>`;
+          }
+          return `
+            <tr class="border-b hover:bg-slate-800/30" style="border-color:var(--bd)">
+              <td class="py-1.5 px-3.5 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:#${w.color}"></span>
+                  <span class="font-medium text-[var(--tx)]">${m.name}</span>
+                </div>
+              </td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${dateInput(m.msKey, 'startDate', trk.startDate, 'border-indigo-500/40 text-indigo-300')}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${dateInput(m.msKey, 'pay50Upfront', trk.pay50Upfront, 'border-emerald-500/50 text-emerald-300 bg-emerald-500/10')}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${dateInput(m.msKey, 'uatStart', trk.uatStart, 'border-sky-500/50 text-sky-300 bg-sky-500/10')}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${dateInput(m.msKey, 'uatEnd', trk.uatEnd, 'border-sky-500/50 text-sky-300 bg-sky-500/10')}${uatDur}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${dateInput(m.msKey, 'pay50Final', trk.pay50Final, 'border-yellow-500/50 text-yellow-300 bg-yellow-500/10')}</td>
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
 }
 
 // ==========================================
@@ -1764,11 +1920,12 @@ function renderChangeRequestsView() {
 function exportXLSX() {
   const model = computeGanttModel();
   if (!model || typeof XLSX === 'undefined') return;
-  const rows = [['Workstream', 'Milestone', 'Working Start', 'Working Expected (from Ticket Gantt)', 'Client-Shared (10.12)', 'Variance (days)', 'Progress']];
+  const rows = [['Workstream', 'Milestone', 'Working Start', 'Working Expected (from Ticket Gantt)', 'Client-Shared (10.12)', 'Variance (days)', 'Progress', 'Milestone Start', 'Upfront 50% Paid', 'Sushant Testing Start', 'Sushant Testing Finish', 'Final 50% Paid']];
   ['core', 'store', 'mktg'].forEach(wId => {
     const w = model.workstreams[wId];
     (w?.milestones || []).forEach(m => {
-      rows.push([w.name, m.name, m.workStart, m.workEnd, m.clientHandoff || '', m.clientHandoff ? m.varianceDays : '', `${m.doneCount}/${m.totalCount} (${m.progressPct}%)`]);
+      const trk = getMilestoneTracking(m.msKey);
+      rows.push([w.name, m.name, m.workStart, m.workEnd, m.clientHandoff || '', m.clientHandoff ? m.varianceDays : '', `${m.doneCount}/${m.totalCount} (${m.progressPct}%)`, trk.startDate || '', trk.pay50Upfront || '', trk.uatStart || '', trk.uatEnd || '', trk.pay50Final || '']);
     });
   });
   const wb = XLSX.utils.book_new();
