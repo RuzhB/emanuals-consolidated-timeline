@@ -1120,14 +1120,50 @@ function renderSvgChart() {
 
     const realY = showClientOverlay ? (y + 24) : (y + 6);
     const realH = 20;
+    const trk = getMilestoneTracking(m.msKey);
+    const midY = realY + realH / 2;
+
+    const buildTipHtml = (tag, tagCls, title, lines) =>
+      `<div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b" style="border-color:var(--bd)">` +
+        `<span class="font-bold text-[12px] text-[var(--tx)]">${escapeAttr(title)}</span>` +
+        `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${tagCls} whitespace-nowrap">${escapeAttr(tag)}</span>` +
+      `</div>` +
+      `<div class="space-y-1 text-[11px]">` +
+        lines.map(([lbl, val, valCls]) =>
+          `<div class="flex items-start justify-between gap-3"><span class="muted shrink-0">${lbl}</span><span class="font-mono text-right ${valCls || 'text-[var(--tx)]'}">${val}</span></div>`
+        ).join('') +
+      `</div>`;
+
+    let uatLine = null;
+    if (trk.uatStart && trk.uatEnd) {
+      const uDays = Math.max(1, diffDays(parseIso(trk.uatEnd), parseIso(trk.uatStart)) + 1);
+      uatLine = ['🧪 Sushant UAT (Stg)', `Handed over ${fmtShort(trk.uatStart)} → Finished ${fmtShort(trk.uatEnd)} (${uDays}d)`, 'text-sky-400 font-semibold'];
+    } else if (trk.uatStart) {
+      const uElapsed = Math.max(1, diffDays(model.todayD, parseIso(trk.uatStart)) + 1);
+      uatLine = ['🧪 Sushant UAT (Stg)', `Handed over ${fmtShort(trk.uatStart)} · testing ${uElapsed}d (ongoing)`, 'text-sky-400 font-semibold'];
+    }
+
+    const payParts = [];
+    if (trk.pay50Upfront) payParts.push(`50% ${fmtShort(trk.pay50Upfront)}`);
+    if (trk.pay50Final) payParts.push(`Final ${fmtShort(trk.pay50Final)}`);
+    const payLine = payParts.length ? ['💰 Payments', payParts.join(' · '), 'text-emerald-400 font-semibold'] : null;
+
+    const varLabel = vDays > 0 ? `+${vDays}d late` : (vDays < 0 ? `${Math.abs(vDays)}d ahead` : 'On time');
+    const varCls = vDays > 0 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
 
     // TOP TRACK: Client-Shared Overlay (10.12)
     if (showClientOverlay && hasClient) {
       const cx1 = dateToX(m.clientStart, false);
       const cx2 = dateToX(m.clientHandoff, true);
       const cw = Math.max(10, cx2 - cx1);
-      const cTip = `CLIENT-SHARED (10.12) · ${m.name} | ${fmtShort(m.clientStart)} → ${fmtShort(m.clientHandoff)} (${m.clientLabel || ''}) | Variance: ${vDays > 0 ? '+' + vDays + 'd late' : (vDays < 0 ? Math.abs(vDays) + 'd ahead' : 'On time')}`;
-      h += `<rect class="bar" data-tip="${escapeAttr(cTip)}" x="${cx1}" y="${y + 4}" width="${cw}" height="14" rx="3" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 2"/>`;
+      const cLines = [
+        ['📅 Client Window', `${fmtShort(m.clientStart)} → ${fmtShort(m.clientHandoff)}`],
+        ...(m.clientLabel ? [['🏷️ Client Note', escapeAttr(m.clientLabel), 'text-amber-300']] : []),
+        ['⚙️ Working Expected', `${fmtShort(m.workEnd)} (${varLabel})`, varCls],
+        ...(uatLine ? [uatLine] : [])
+      ];
+      const cTipHtml = buildTipHtml('Client-Shared 10.12', 'bg-amber-500/20 text-amber-300', m.name, cLines);
+      h += `<rect class="bar" data-tip-html="${escapeAttr(cTipHtml)}" x="${cx1}" y="${y + 4}" width="${cw}" height="14" rx="3" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 2"/>`;
       h += `<line x1="${cx2}" y1="${y + 2}" x2="${cx2}" y2="${y + barRowH - 2}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 2"/>`;
       h += `<circle cx="${cx2}" cy="${y + 11}" r="2.8" fill="#f59e0b"/>`;
       if (Math.abs(xEnd - cx2) >= 2) {
@@ -1137,18 +1173,26 @@ function renderSvgChart() {
     }
 
     // BOTTOM / MAIN TRACK: Working Timeline (derived directly from Ticket Gantt)
-    const wTip = `WORKING (from Ticket Gantt) · ${m.name} | Dev: ${fmtShort(m.workStart)} → ${fmtShort(m.workDevEnd)} | Expected Handoff: ${fmtShort(m.workEnd)} | Progress: ${m.doneCount}/${m.totalCount} (${m.progressPct}%)${hasClient ? ' | Client Shared: ' + fmtShort(m.clientHandoff) + ' (' + (vDays > 0 ? '+' + vDays + 'd late' : (vDays < 0 ? Math.abs(vDays) + 'd ahead' : 'On time')) + ')' : ''}`;
-    h += `<rect class="bar" onclick="openMilestoneInGantt('${r.k}','${m.msKey}')" data-tip="${escapeAttr(wTip)}" x="${x1}" y="${realY}" width="${wDev}" height="${realH}" rx="4" fill="${barBg}" stroke="${strokeC}" stroke-width="1"/>`;
+    const wLines = [
+      ['🛠️ Dev Window', `${fmtShort(m.workStart)} → ${fmtShort(m.workDevEnd)}`],
+      [m.signedOff ? '✅ Staging Sign-off' : '🎯 Expected Handoff', fmtShort(m.workEnd), m.signedOff ? 'text-emerald-400 font-bold' : 'text-indigo-300 font-bold'],
+      ['📊 Progress', `${m.doneCount}/${m.totalCount} tickets (${m.progressPct}%)`],
+      ...(hasClient ? [['📌 Client-Shared (10.12)', `${fmtShort(m.clientHandoff)} · ${varLabel}`, varCls]] : []),
+      ...(uatLine ? [uatLine] : []),
+      ...(payLine ? [payLine] : [])
+    ];
+    const wTipHtml = buildTipHtml('Working · Ticket Gantt', 'bg-indigo-500/20 text-indigo-300', m.name, wLines);
+    h += `<rect class="bar" onclick="openMilestoneInGantt('${r.k}','${m.msKey}')" data-tip-html="${escapeAttr(wTipHtml)}" x="${x1}" y="${realY}" width="${wDev}" height="${realH}" rx="4" fill="${barBg}" stroke="${strokeC}" stroke-width="1"/>`;
 
     // Progress fill inside bar
     if (m.progressPct > 0 && m.progressPct < 100 && !m.signedOff) {
       const pw = Math.max(4, Math.min(wDev, (wDev * m.progressPct) / 100));
-      h += `<rect class="bar" onclick="openMilestoneInGantt('${r.k}','${m.msKey}')" data-tip="${escapeAttr(wTip)}" x="${x1}" y="${realY}" width="${pw}" height="${realH}" rx="4" fill="#10b981" fill-opacity="0.48"/>`;
+      h += `<rect class="bar" onclick="openMilestoneInGantt('${r.k}','${m.msKey}')" data-tip-html="${escapeAttr(wTipHtml)}" x="${x1}" y="${realY}" width="${pw}" height="${realH}" rx="4" fill="#10b981" fill-opacity="0.48"/>`;
     }
 
     // QA tail bar (matching QA bar in Ticket Gantt)
     if (wQa >= 2) {
-      h += `<rect class="bar" onclick="openMilestoneInGantt('${r.k}','${m.msKey}')" data-tip="${escapeAttr(wTip)}" x="${xDev}" y="${realY}" width="${wQa}" height="${realH}" rx="4" fill="#a855f7" fill-opacity="0.35" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="2 2"/>`;
+      h += `<rect class="bar" onclick="openMilestoneInGantt('${r.k}','${m.msKey}')" data-tip-html="${escapeAttr(wTipHtml)}" x="${xDev}" y="${realY}" width="${wQa}" height="${realH}" rx="4" fill="#a855f7" fill-opacity="0.35" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="2 2"/>`;
     }
 
     // Progress % text inside bar
@@ -1169,35 +1213,44 @@ function renderSvgChart() {
     }
 
     // Milestone Lifecycle Pins: Start, Upfront 50%, Sushant Testing (UAT), Final 50%
-    const trk = getMilestoneTracking(m.msKey);
-    const midY = realY + realH / 2;
-
     if (trk.startDate) {
       const sx = dateToX(trk.startDate, false);
-      h += `<polygon class="bar" data-tip="${escapeAttr(`▶ Milestone Start · ${m.name}: ${fmtShort(trk.startDate)}`)}" points="${sx},${realY - 1} ${sx + 6},${realY + 3} ${sx},${realY + 7}" fill="#818cf8" stroke="#0f172a" stroke-width="0.6"/>`;
+      const startTip = buildTipHtml('Milestone Start', 'bg-indigo-500/20 text-indigo-300', m.name, [['▶ Started', fmtShort(trk.startDate), 'text-indigo-300 font-bold']]);
+      h += `<polygon class="bar" data-tip-html="${escapeAttr(startTip)}" points="${sx},${realY - 1} ${sx + 6},${realY + 3} ${sx},${realY + 7}" fill="#818cf8" stroke="#0f172a" stroke-width="0.6"/>`;
     }
     if (trk.uatStart && trk.uatEnd) {
       const ux1 = dateToX(trk.uatStart, false);
       const ux2 = dateToX(trk.uatEnd, true);
       const uw = Math.max(6, ux2 - ux1);
       const uDays = Math.max(1, diffDays(parseIso(trk.uatEnd), parseIso(trk.uatStart)) + 1);
-      h += `<rect class="bar" data-tip="${escapeAttr(`🧪 Sushant Testing · ${m.name}: ${fmtShort(trk.uatStart)} → ${fmtShort(trk.uatEnd)} (${uDays}d)`)}" x="${ux1}" y="${realY + realH - 3}" width="${uw}" height="5" rx="2.5" fill="#38bdf8" stroke="#0284c7" stroke-width="0.8"/>`;
+      const uatTip = buildTipHtml('Sushant UAT (Stg)', 'bg-sky-500/20 text-sky-300', m.name, [
+        ['📤 Handed over', fmtShort(trk.uatStart)],
+        ['🏁 Finished', fmtShort(trk.uatEnd)],
+        ['⏱️ Testing duration', `${uDays} days`, 'text-sky-400 font-bold']
+      ]);
+      h += `<rect class="bar" data-tip-html="${escapeAttr(uatTip)}" x="${ux1}" y="${realY + realH - 3}" width="${uw}" height="5" rx="2.5" fill="#38bdf8" stroke="#0284c7" stroke-width="0.8"/>`;
       h += `<circle cx="${ux1}" cy="${realY + realH - 0.5}" r="2.5" fill="#38bdf8"/>`;
       h += `<circle cx="${ux1 + uw}" cy="${realY + realH - 0.5}" r="2.5" fill="#38bdf8"/>`;
     } else if (trk.uatStart) {
       const ux1 = dateToX(trk.uatStart, false);
       const uLineEnd = Math.max(ux1 + 6, liveNowX);
       const uElapsed = Math.max(1, diffDays(model.todayD, parseIso(trk.uatStart)) + 1);
-      h += `<line x1="${ux1}" y1="${realY + realH - 0.5}" x2="${uLineEnd}" y2="${realY + realH - 0.5}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2"/>`;
-      h += `<polygon class="bar" data-tip="${escapeAttr(`🧪 Sushant Testing Started · ${m.name}: ${fmtShort(trk.uatStart)} (${uElapsed}d ongoing)`)}" points="${ux1},${realY + realH - 5} ${ux1 + 4.5},${realY + realH - 0.5} ${ux1},${realY + realH + 4} ${ux1 - 4.5},${realY + realH - 0.5}" fill="#38bdf8" stroke="#0f172a" stroke-width="0.8"/>`;
+      const uatTip = buildTipHtml('Sushant UAT (Stg)', 'bg-sky-500/20 text-sky-300', m.name, [
+        ['📤 Handed over', fmtShort(trk.uatStart)],
+        ['⏱️ Testing duration', `${uElapsed} days (ongoing)`, 'text-sky-400 font-bold']
+      ]);
+      h += `<line class="bar" data-tip-html="${escapeAttr(uatTip)}" x1="${ux1}" y1="${realY + realH - 0.5}" x2="${uLineEnd}" y2="${realY + realH - 0.5}" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="3 2"/>`;
+      h += `<polygon class="bar" data-tip-html="${escapeAttr(uatTip)}" points="${ux1},${realY + realH - 5} ${ux1 + 4.5},${realY + realH - 0.5} ${ux1},${realY + realH + 4} ${ux1 - 4.5},${realY + realH - 0.5}" fill="#38bdf8" stroke="#0f172a" stroke-width="0.8"/>`;
     }
     if (trk.pay50Upfront) {
       const px = dateToX(trk.pay50Upfront, false);
-      h += `<polygon class="bar" data-tip="${escapeAttr(`💰 Upfront 50% Payment Received · ${m.name}: ${fmtShort(trk.pay50Upfront)}`)}" points="${px},${midY - 5.5} ${px + 5.5},${midY} ${px},${midY + 5.5} ${px - 5.5},${midY}" fill="#10b981" stroke="#0f172a" stroke-width="1"/>`;
+      const payTip = buildTipHtml('Payment · 50%', 'bg-emerald-500/20 text-emerald-300', m.name, [['💰 Upfront 50% received', fmtShort(trk.pay50Upfront), 'text-emerald-400 font-bold']]);
+      h += `<polygon class="bar" data-tip-html="${escapeAttr(payTip)}" points="${px},${midY - 5.5} ${px + 5.5},${midY} ${px},${midY + 5.5} ${px - 5.5},${midY}" fill="#10b981" stroke="#0f172a" stroke-width="1"/>`;
     }
     if (trk.pay50Final) {
       const fx = dateToX(trk.pay50Final, false);
-      h += `<polygon class="bar" data-tip="${escapeAttr(`💰 Final 50% Payment Received · ${m.name}: ${fmtShort(trk.pay50Final)}`)}" points="${fx},${midY - 5.5} ${fx + 5.5},${midY} ${fx},${midY + 5.5} ${fx - 5.5},${midY}" fill="#eab308" stroke="#0f172a" stroke-width="1"/>`;
+      const finTip = buildTipHtml('Payment · Final 50%', 'bg-yellow-500/20 text-yellow-300', m.name, [['💰 Final 50% received', fmtShort(trk.pay50Final), 'text-yellow-400 font-bold']]);
+      h += `<polygon class="bar" data-tip-html="${escapeAttr(finTip)}" points="${fx},${midY - 5.5} ${fx + 5.5},${midY} ${fx},${midY + 5.5} ${fx - 5.5},${midY}" fill="#eab308" stroke="#0f172a" stroke-width="1"/>`;
     }
 
     y += barRowH;
@@ -1211,12 +1264,15 @@ function renderSvgChart() {
     statsEl.textContent = `Program progress: ${totalDone}/${totalTickets} tickets (${overallPct}%)`;
   }
 
-  // Hover tooltips
+  // Hover tooltips (multi-line structured HTML)
   const tip = document.getElementById('tip');
   svg.querySelectorAll('.bar').forEach(b => {
     b.onmouseenter = e => {
-      tip.textContent = b.getAttribute('data-tip');
+      const htmlTip = b.getAttribute('data-tip-html');
+      if (htmlTip) tip.innerHTML = htmlTip;
+      else tip.textContent = b.getAttribute('data-tip') || '';
       tip.style.opacity = '1';
+      moveRichTip(e);
     };
     b.onmousemove = e => moveRichTip(e);
     b.onmouseleave = () => { tip.style.opacity = '0'; };
