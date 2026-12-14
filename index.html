@@ -381,18 +381,35 @@ let customActivities = [];
 let trackerPanelFolded = localStorage.getItem('emanual_tracker_folded') === '1';
 
 const DEFAULT_MILESTONE_TRACKING = {
-  core_R1:  { startDate: '2026-10-12', pay50Upfront: '', uatStart: '2026-11-18', uatEnd: '', pay50Final: '' },
-  core_R2:  { startDate: '2026-11-09', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' },
-  core_R3:  { startDate: '2026-11-30', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' },
-  store_R1: { startDate: '2026-10-05', pay50Upfront: '', uatStart: '2026-11-20', uatEnd: '', pay50Final: '' },
-  store_R2: { startDate: '2026-11-09', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' },
-  mktg_R1:  { startDate: '2026-10-26', pay50Upfront: '', uatStart: '2026-12-01', uatEnd: '', pay50Final: '' },
-  mktg_R2:  { startDate: '2026-12-01', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' }
+  core_R1:  { startDate: '2026-10-12', pay50Upfront: '', uatStart: '2026-11-18', uatEnd: '2026-12-04', pay50Final: '' },
+  core_R2:  { startDate: '2026-11-09', pay50Upfront: '', uatStart: '2026-12-08', uatEnd: '',           pay50Final: '' },
+  core_R3:  { startDate: '2026-11-30', pay50Upfront: '', uatStart: '',           uatEnd: '',           pay50Final: '' },
+  store_R1: { startDate: '2026-10-05', pay50Upfront: '', uatStart: '2026-11-20', uatEnd: '2026-12-02', pay50Final: '' },
+  store_R2: { startDate: '2026-11-09', pay50Upfront: '', uatStart: '',           uatEnd: '',           pay50Final: '' },
+  mktg_R1:  { startDate: '2026-10-26', pay50Upfront: '', uatStart: '2026-12-01', uatEnd: '2026-12-04', pay50Final: '' },
+  mktg_R2:  { startDate: '2026-12-01', pay50Upfront: '', uatStart: '',           uatEnd: '',           pay50Final: '' }
 };
 let milestoneTracking = {};
 try {
-  const savedTrk = JSON.parse(localStorage.getItem('emanual_milestone_tracking_v1') || 'null');
-  milestoneTracking = savedTrk || JSON.parse(JSON.stringify(DEFAULT_MILESTONE_TRACKING));
+  const savedV2 = JSON.parse(localStorage.getItem('emanual_milestone_tracking_v2') || 'null');
+  const savedV1 = JSON.parse(localStorage.getItem('emanual_milestone_tracking_v1') || 'null');
+  if (savedV2) {
+    milestoneTracking = savedV2;
+  } else {
+    milestoneTracking = JSON.parse(JSON.stringify(DEFAULT_MILESTONE_TRACKING));
+    // Preserve any user-entered payment/custom dates from v1 without overwriting newly synced Slack UAT dates
+    if (savedV1) {
+      Object.keys(savedV1).forEach(k => {
+        const prev = savedV1[k] || {};
+        const cur = milestoneTracking[k] || { startDate: '', pay50Upfront: '', uatStart: '', uatEnd: '', pay50Final: '' };
+        ['startDate', 'pay50Upfront', 'pay50Final'].forEach(f => { if (prev[f]) cur[f] = prev[f]; });
+        if (prev.uatStart && !cur.uatStart) cur.uatStart = prev.uatStart;
+        if (prev.uatEnd && !cur.uatEnd) cur.uatEnd = prev.uatEnd;
+        milestoneTracking[k] = cur;
+      });
+    }
+    localStorage.setItem('emanual_milestone_tracking_v2', JSON.stringify(milestoneTracking));
+  }
 } catch(e) {
   milestoneTracking = JSON.parse(JSON.stringify(DEFAULT_MILESTONE_TRACKING));
 }
@@ -406,7 +423,7 @@ function updateMilestoneDate(msKey, field, val) {
   const curRow = getMilestoneTracking(msKey);
   curRow[field] = val || '';
   milestoneTracking[msKey] = curRow;
-  localStorage.setItem('emanual_milestone_tracking_v1', JSON.stringify(milestoneTracking));
+  localStorage.setItem('emanual_milestone_tracking_v2', JSON.stringify(milestoneTracking));
   renderSvgChart();
   renderMilestoneDatesTable();
 }
